@@ -1,0 +1,189 @@
+import Foundation
+
+public enum ExerciseKind: String, Codable, CaseIterable, Sendable {
+    case matchNote, holdNote, slide, interval, fiveNoteScale, fullScale, arpeggio, melody, rangeEdge
+
+    public var displayName: String {
+        switch self {
+        case .matchNote: "Match a note"
+        case .holdNote: "Hold it steady"
+        case .slide: "Slides"
+        case .interval: "Intervals"
+        case .fiveNoteScale: "5-note scales"
+        case .fullScale: "Full scales"
+        case .arpeggio: "Arpeggios"
+        case .melody: "Melodies"
+        case .rangeEdge: "Range builder"
+        }
+    }
+
+    public var symbol: String {
+        switch self {
+        case .matchNote: "scope"
+        case .holdNote: "line.horizontal.3"
+        case .slide: "arrow.up.right"
+        case .interval: "arrow.up.and.down"
+        case .fiveNoteScale: "stairs"
+        case .fullScale: "chart.bar.fill"
+        case .arpeggio: "triangle"
+        case .melody: "music.note"
+        case .rangeEdge: "arrow.up.and.down.and.arrow.left.and.right"
+        }
+    }
+}
+
+/// One target in an exercise. `glideTo` makes the target slide linearly over `duration`.
+public struct ExerciseStep: Codable, Equatable, Sendable {
+    public var midi: Double
+    public var duration: Double
+    public var glideTo: Double?
+
+    public init(_ midi: Double, _ duration: Double, glideTo: Double? = nil) {
+        self.midi = midi; self.duration = duration; self.glideTo = glideTo
+    }
+
+    public func target(at local: Double) -> Double {
+        guard let g = glideTo, duration > 0 else { return midi }
+        return midi + (g - midi) * min(max(local / duration, 0), 1)
+    }
+}
+
+public struct Exercise: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let kind: ExerciseKind
+    public let title: String
+    public let instruction: String
+    public let steps: [ExerciseStep]
+
+    public var totalDuration: Double { steps.reduce(0) { $0 + $1.duration } }
+    public var lowestTarget: Double { steps.map { min($0.midi, $0.glideTo ?? $0.midi) }.min() ?? 60 }
+    public var highestTarget: Double { steps.map { max($0.midi, $0.glideTo ?? $0.midi) }.max() ?? 60 }
+}
+
+public struct ExerciseRef: Equatable, Sendable {
+    public let kind: ExerciseKind
+    public let variant: Int
+    public init(_ kind: ExerciseKind, _ variant: Int) { self.kind = kind; self.variant = variant }
+}
+
+/// Builds concrete exercises from a recipe, placed inside *this* user's tessitura.
+public enum ExerciseFactory {
+    public static func make(_ ref: ExerciseRef, profile p: VoiceProfile) -> Exercise {
+        let v = ref.variant
+        let tLo = Double(p.tessituraLow), tHi = Double(p.tessituraHigh)
+        func pos(_ f: Double) -> Double { (tLo + f * (tHi - tLo)).rounded() }
+        /// Root so that root+top stays inside the tessitura (or at worst the full range).
+        func root(for top: Double, preferred f: Double) -> Double {
+            var r = pos(f)
+            if r + top > tHi { r = tHi - top }
+            if r < tLo { r = tLo }
+            if r + top > Double(p.highest) { r = Double(p.highest) - top }
+            return max(r, Double(p.lowest))
+        }
+        func seq(_ offsets: [Double], from r: Double, each d: Double) -> [ExerciseStep] {
+            offsets.map { ExerciseStep(r + $0, d) }
+        }
+        let id = "\(ref.kind.rawValue)-\(v)"
+
+        switch ref.kind {
+        case .matchNote:
+            let f = [0.5, 0.3, 0.7, 0.2, 0.8][v % 5]
+            let n = pos(f)
+            return Exercise(id: id, kind: .matchNote, title: "Match \(Pitch.name(Int(n)))",
+                            instruction: "Listen, then sing the same note on \"ah\".",
+                            steps: [ExerciseStep(n, 2.5)])
+        case .holdNote:
+            let f = [0.5, 0.35, 0.65, 0.25, 0.75][v % 5]
+            let n = pos(f)
+            return Exercise(id: id, kind: .holdNote, title: "Hold \(Pitch.name(Int(n)))",
+                            instruction: "Sing the note and keep it as flat as a ruler.",
+                            steps: [ExerciseStep(n, 4 + Double(v % 3))])
+        case .slide:
+            let pairs: [(Double, Double)] = [(0.3, 0.7), (0.7, 0.3), (0.15, 0.85), (0.3, 0.8)]
+            let (a, b) = pairs[v % pairs.count]
+            var steps = [ExerciseStep(pos(a), 0.6), ExerciseStep(pos(a), 2.4, glideTo: pos(b)), ExerciseStep(pos(b), 0.6)]
+            if v % pairs.count == 3 { steps += [ExerciseStep(pos(b), 2.4, glideTo: pos(a)), ExerciseStep(pos(a), 0.6)] }
+            return Exercise(id: id, kind: .slide, title: "Siren slide",
+                            instruction: "Slide smoothly like a siren. No steps, just glide.",
+                            steps: steps)
+        case .interval:
+            let intervals: [(Double, String)] = [(2, "Major 2nd"), (4, "Major 3rd"), (5, "Perfect 4th"),
+                                                 (7, "Perfect 5th"), (3, "Minor 3rd"), (9, "Major 6th"), (12, "Octave")]
+            let (iv, name) = intervals[v % intervals.count]
+            let r = root(for: iv, preferred: 0.35)
+            var steps = [ExerciseStep(r, 1.2), ExerciseStep(r + iv, 1.4)]
+            if v % 2 == 1 { steps.append(ExerciseStep(r, 1.2)) }
+            return Exercise(id: id, kind: .interval, title: name,
+                            instruction: "Sing the low note, then jump cleanly to the high one.",
+                            steps: steps)
+        case .fiveNoteScale:
+            let minor = v % 2 == 1
+            let up: [Double] = minor ? [0, 2, 3, 5, 7] : [0, 2, 4, 5, 7]
+            let r = root(for: 7, preferred: 0.3)
+            let offsets = v >= 2 ? up + up.reversed().dropFirst() : up
+            return Exercise(id: id, kind: .fiveNoteScale, title: minor ? "Minor 5-note scale" : "Major 5-note scale",
+                            instruction: "Step up one note at a time\(v >= 2 ? ", then back down" : "").",
+                            steps: seq(offsets, from: r, each: 0.65))
+        case .fullScale:
+            let major: [Double] = [0, 2, 4, 5, 7, 9, 11, 12]
+            let minor: [Double] = [0, 2, 3, 5, 7, 8, 10, 12]
+            let base = v % 3 == 2 ? minor : major
+            let offsets = v % 3 == 0 ? base : base + base.reversed().dropFirst()
+            let r = root(for: 12, preferred: 0.0)
+            return Exercise(id: id, kind: .fullScale, title: v % 3 == 2 ? "Minor scale" : "Major scale",
+                            instruction: "Do-re-mi all the way up\(v % 3 == 0 ? "" : " and back down").",
+                            steps: seq(offsets, from: r, each: 0.55))
+        case .arpeggio:
+            let shapes: [([Double], String)] = [([0, 4, 7, 12, 7, 4, 0], "Major arpeggio"),
+                                                ([0, 3, 7, 12, 7, 3, 0], "Minor arpeggio"),
+                                                ([0, 4, 7, 4, 0], "Short arpeggio"),
+                                                ([0, 7, 4, 12, 7, 0], "Jumping arpeggio")]
+            let (s, name) = shapes[v % shapes.count]
+            let r = root(for: s.max() ?? 12, preferred: 0.0)
+            return Exercise(id: id, kind: .arpeggio, title: name,
+                            instruction: "Jump between the notes of the chord.",
+                            steps: seq(s, from: r, each: 0.6))
+        case .melody:
+            // Original short phrases (semitones from the root, beats).
+            let tunes: [([Double], [Double], String)] = [
+                ([0, 2, 4, 2, 0], [0.5, 0.5, 1, 0.5, 1], "Little wave"),
+                ([0, 4, 7, 5, 4, 2, 0], [0.5, 0.5, 1, 0.5, 0.5, 0.5, 1], "Up and home"),
+                ([7, 5, 4, 5, 2, 4, 0], [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.2], "Falling leaf"),
+                ([0, 5, 4, 2, 4, 0, -1, 0], [0.5, 0.75, 0.25, 0.5, 0.5, 0.5, 0.5, 1], "Turnaround"),
+                ([0, 7, 5, 4, 5, 2, 0], [0.75, 0.75, 0.5, 0.5, 0.5, 0.5, 1.2], "Big leap"),
+            ]
+            let (notes, beats, name) = tunes[v % tunes.count]
+            let r = root(for: notes.max() ?? 7, preferred: 0.25)
+            let steps = zip(notes, beats).map { ExerciseStep(r + $0, $1 * 1.1) }
+            return Exercise(id: id, kind: .melody, title: name,
+                            instruction: "Listen to the whole phrase, then sing it back.",
+                            steps: steps)
+        case .rangeEdge:
+            let low = Double(p.lowest), high = Double(p.highest)
+            let lowEdge = max(low, tLo - 1), highEdge = min(high, tHi + 1)
+            let c = pos(0.5)
+            switch v % 4 {
+            case 0:
+                return Exercise(id: id, kind: .rangeEdge, title: "Low edge: \(Pitch.name(Int(lowEdge)))",
+                                instruction: "Relax your jaw and let the low note sit. Don't push.",
+                                steps: [ExerciseStep(lowEdge, 3)])
+            case 1:
+                return Exercise(id: id, kind: .rangeEdge, title: "High edge: \(Pitch.name(Int(highEdge)))",
+                                instruction: "Light and easy. Think up, not loud.",
+                                steps: [ExerciseStep(highEdge, 3)])
+            case 2:
+                let top = min(high, tHi + 2)
+                return Exercise(id: id, kind: .rangeEdge, title: "Reach up",
+                                instruction: "Glide up past your comfort zone, touch the top, glide home.",
+                                steps: [ExerciseStep(c, 0.5), ExerciseStep(c, 2.2, glideTo: top),
+                                        ExerciseStep(top, 0.8), ExerciseStep(top, 2.2, glideTo: c)])
+            default:
+                let bottom = max(low, tLo - 2)
+                return Exercise(id: id, kind: .rangeEdge, title: "Reach down",
+                                instruction: "Glide down below your comfort zone and back.",
+                                steps: [ExerciseStep(c, 0.5), ExerciseStep(c, 2.2, glideTo: bottom),
+                                        ExerciseStep(bottom, 0.8), ExerciseStep(bottom, 2.2, glideTo: c)])
+            }
+        }
+    }
+}

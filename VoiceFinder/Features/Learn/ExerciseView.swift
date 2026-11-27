@@ -1,0 +1,178 @@
+import SwiftUI
+import VoiceCore
+
+/// Listen → sing → score for one exercise.
+struct ExerciseView: View {
+    let exercise: Exercise
+    let number: Int
+    let of: Int
+    let onDone: (Int) -> Void
+
+    @State private var phase: Phase = .ready
+    @State private var frames: [PitchFrame] = []
+    @State private var playhead: Double?
+    @State private var score: ExerciseScore?
+    @State private var countdown = 0
+    @State private var runID = 0
+    private let engine = PitchEngine.shared
+
+    enum Phase: Equatable { case ready, listening, countIn, singing, result }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Pill(text: exercise.kind.displayName, icon: exercise.kind.symbol)
+                Spacer()
+                Text("\(number)/\(of)").font(.vf(14, .heavy)).foregroundStyle(Color.vfTextFaint)
+            }
+            Text(exercise.title).font(.vf(30, .heavy)).foregroundStyle(.white)
+            Text(exercise.instruction).font(.vf(16, .semibold)).foregroundStyle(Color.vfTextDim)
+
+            PitchGraph(steps: exercise.steps, frames: frames, playhead: playhead, height: 300)
+                .overlay(alignment: .topTrailing) { phaseBadge.padding(12) }
+
+            liveReadout
+
+            Spacer(minLength: 0)
+            controls
+        }
+        .padding(.horizontal, Metrics.gutter)
+        .padding(.bottom, 12)
+        .onAppear { if phase == .ready { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { run() } } }
+        .onDisappear { runID += 1 }
+    }
+
+    @ViewBuilder private var phaseBadge: some View {
+        switch phase {
+        case .ready: EmptyView()
+        case .listening: Pill(text: "Listen", icon: "speaker.wave.2.fill", color: .vfBlueLight)
+        case .countIn: Pill(text: "Get ready \(countdown)", icon: "timer", color: .vfGold)
+        case .singing: Pill(text: "Sing!", icon: "mic.fill", color: .vfGold)
+        case .result: EmptyView()
+        }
+    }
+
+    private var liveReadout: some View {
+        HStack(alignment: .center, spacing: 16) {
+            let p = phase == .singing ? engine.pitch : nil
+            VStack(alignment: .leading, spacing: 0) {
+                Text(p?.noteName ?? "–").font(.vf(40, .heavy)).foregroundStyle(.white).monospacedDigit()
+                    .contentTransition(.numericText())
+                Text(centsText(p)).font(.vf(14, .bold)).foregroundStyle(Color.vfTextDim).monospacedDigit()
+            }
+            .frame(width: 110, alignment: .leading)
+            CentsMeter(cents: centsFromTarget(p))
+        }
+        .frame(height: 70)
+    }
+
+    @ViewBuilder private var controls: some View {
+        switch phase {
+        case .result:
+            if let score {
+                ScoreBanner(score: score)
+                HStack(spacing: 12) {
+                    Button { run() } label: { Image(systemName: "arrow.clockwise") }
+                        .buttonStyle(.chunky(.secondary, fullWidth: false))
+                    Button("Continue") { onDone(score.overall) }
+                        .buttonStyle(.chunky(score.overall >= 70 ? .primary : .gold))
+                }
+            }
+        case .ready, .listening, .countIn, .singing:
+            Button {
+                runID += 1
+                engine.cancelReference()
+                run()
+            } label: { Label("Hear it again", systemImage: "speaker.wave.2.fill") }
+                .buttonStyle(.chunky(.secondary))
+                .disabled(phase == .ready)
+        }
+    }
+
+    private func centsFromTarget(_ p: SmoothedPitch?) -> Double? {
+        guard let p, let t = playhead, let target = Scoring.target(at: t, steps: exercise.steps) else { return nil }
+        return (p.midi - target.midi) * 100
+    }
+
+    private func centsText(_ p: SmoothedPitch?) -> String {
+        guard let c = centsFromTarget(p) else { return p.map { "\(Int($0.frequency.rounded())) Hz" } ?? " " }
+        let v = Int(c.rounded())
+        if abs(v) <= 15 { return "On target" }
+        return v > 0 ? "\(v)¢ sharp" : "\(-v)¢ flat"
+    }
+
+    private func run() {
+        runID += 1
+        let id = runID
+        frames = []; score = nil; playhead = 0
+        Task { @MainActor in
+            phase = .listening
+            await engine.playReference(exercise.steps) { t in if id == runID { playhead = t } }
+            guard id == runID else { return }
+
+            phase = .countIn
+            playhead = nil
+            for n in stride(from: 3, through: 1, by: -1) {
+                countdown = n
+                Haptics.tick()
+                try? await Task.sleep(for: .milliseconds(450))
+                guard id == runID else { return }
+            }
+
+            phase = .singing
+            let start = Date()
+            let total = exercise.totalDuration
+            while true {
+                let t = Date().timeIntervalSince(start)
+                if t > total + 0.15 { break }
+                playhead = t
+                frames.append(PitchFrame(t: t, midi: engine.pitch?.midi))
+                try? await Task.sleep(for: .milliseconds(33))
+                guard id == runID else { return }
+            }
+            playhead = nil
+            let s = Scoring.score(frames: frames, steps: exercise.steps, kind: exercise.kind)
+            score = s
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { phase = .result }
+            if s.overall >= 70 { Haptics.success() } else if s.overall >= 40 { Haptics.warning() } else { Haptics.error() }
+        }
+    }
+}
+
+struct ScoreBanner: View {
+    let score: ExerciseScore
+    @State private var shown = 0
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Text("\(shown)").font(.vf(48, .heavy)).foregroundStyle(color).contentTransition(.numericText())
+                .frame(minWidth: 84)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(headline).font(.vf(20, .heavy)).foregroundStyle(.white)
+                Text(detail).font(.vf(14, .semibold)).foregroundStyle(Color.vfTextDim)
+            }
+            Spacer()
+        }
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: Metrics.corner, style: .continuous).fill(color.opacity(0.14)))
+        .onAppear { withAnimation(.easeOut(duration: 0.7)) { shown = score.overall } }
+    }
+
+    private var color: Color { score.overall >= 70 ? .vfBlue : (score.overall >= 40 ? .vfGold : .vfRed) }
+
+    private var headline: String {
+        switch score.overall {
+        case 90...: "Spot on!"
+        case 70..<90: "Nice!"
+        case 40..<70: "Getting there"
+        default: score.voicedRatio < 0.3 ? "Couldn't hear you" : "Try again"
+        }
+    }
+
+    private var detail: String {
+        var parts = ["Accuracy \(score.accuracy)"]
+        if let s = score.stability { parts.append("Stability \(s)") }
+        if let c = score.meanCents, abs(c) > 20 { parts.append(c > 0 ? "a bit sharp" : "a bit flat") }
+        return parts.joined(separator: " · ")
+    }
+}

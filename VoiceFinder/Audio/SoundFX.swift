@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor
 enum SoundFX {
     enum Sound: String, CaseIterable {
-        case correct, almost, wrong, complete, tryagain, streak, rankup, start, tap
+        case correct, almost, wrong, complete, tryagain, streak, rankup, start, tap, select
     }
 
     static let enabledKey = "soundEffectsOn"
@@ -41,4 +41,54 @@ enum SoundFX {
 
     /// Warm up the players so the first sound has no lag.
     static func preload() { _ = players.count }
+}
+
+/// Looping home-screen music (original, scripts/make_music.py). Plays on the main tabs only:
+/// it fades out whenever the mic is in use (lessons, voice test, tuner) and comes back afterwards.
+@MainActor
+enum HomeMusic {
+    static let enabledKey = "homeMusicOn"
+    static var enabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
+
+    private static let player: AVAudioPlayer? = {
+        guard let url = Bundle.main.url(forResource: "home_music", withExtension: "m4a"),
+              let p = try? AVAudioPlayer(contentsOf: url) else { return nil }
+        p.numberOfLoops = -1
+        p.volume = 0
+        p.prepareToPlay()
+        return p
+    }()
+    private static let level: Float = 0.32
+    /// Something (a lesson, the voice test) has the screen and wants silence.
+    private static var holds = 0
+    /// Bumped on every play/pause so a late "pause after fade" doesn't stop a newer play.
+    private static var generation = 0
+
+    /// Starts or resumes the loop if it's allowed right now.
+    static func play() {
+        guard enabled, holds == 0, !PitchEngine.shared.isRunning, let p = player else { return }
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
+        generation += 1
+        if !p.isPlaying { p.play() }
+        p.setVolume(level, fadeDuration: 0.8)
+    }
+
+    /// Fades out and pauses (keeps the position, so it picks up where it left off).
+    static func pause(fade: Double = 0.4) {
+        guard let p = player, p.isPlaying else { return }
+        generation += 1
+        let g = generation
+        p.setVolume(0, fadeDuration: fade)
+        DispatchQueue.main.asyncAfter(deadline: .now() + fade) {
+            if g == generation { p.pause() }
+        }
+    }
+
+    /// A screen that needs quiet (lesson, voice test) calls hold on appear and release on disappear.
+    static func hold() { holds += 1; pause() }
+    static func release() {
+        holds = max(0, holds - 1)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { play() }
+    }
 }

@@ -28,6 +28,7 @@ final class PitchEngine {
     /// Ref-counted start: each screen that listens calls start/stop in pairs.
     func start() {
         users += 1
+        if users == 1 { HomeMusic.hold() } // the music makes way for the mic
         guard !isRunning else { return }
         #if DEBUG
         // -fakeVoice: screenshot mode, no real audio (the simulator's mic bridge can hang).
@@ -72,11 +73,14 @@ final class PitchEngine {
         } catch {
             lastError = error.localizedDescription
             users = max(0, users - 1)
+            if users == 0 { HomeMusic.release() }
         }
     }
 
     func stop() {
+        let wasUsed = users > 0
         users = max(0, users - 1)
+        if wasUsed, users == 0 { HomeMusic.release() }
         guard users == 0, isRunning else { return }
         #if DEBUG
         if DebugArgs.has("-fakeVoice") { isRunning = false; return }

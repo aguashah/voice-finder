@@ -22,7 +22,7 @@ struct LessonPlayerView: View {
                 CelebrationView(outcome: outcome, onContinue: { dismiss() }, onRetry: restart, suggestBreak: suggestBreak)
             } else {
                 HStack(spacing: 14) {
-                    Button { confirmQuit = true } label: {
+                    Button { if started { confirmQuit = true } else { dismiss() } } label: {
                         Image(systemName: "xmark").font(.vf(20, .heavy)).foregroundStyle(Color.vfTextDim)
                             .frame(width: 36, height: 36)
                     }

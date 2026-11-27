@@ -20,6 +20,7 @@
 		2E867E2D0B9A189C985BA8F6 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2B79437104A244BD0CE2E01 /* RootView.swift */; };
 		4181C8AB65D4F53E7EEC0335 /* SongStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AF520851A581AFA5B1DC015 /* SongStore.swift */; };
 		4537956712CA3E321E257004 /* NoteText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9329681F65F9FAD7A94B1D5E /* NoteText.swift */; };
+		480D82B49DD1944578BA8184 /* home_music.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 227C8FEECB99C7F784F79EA3 /* home_music.m4a */; };
 		48E41DD8B1C4DC0907645E65 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7812CAD845A2BC66E5DAC948 /* OnboardingView.swift */; };
 		4DDD5A1019A639FF7730C1C1 /* PitchEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DDF895AC122F80111132C89 /* PitchEngine.swift */; };
 		4F533DB165540BB208EB18E9 /* VoiceTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 124140A5B82FD76904AF2888 /* VoiceTabView.swift */; };
@@ -42,6 +43,7 @@
 		B74EF0B12ECBA4E3BD036419 /* tap.wav in Resources */ = {isa = PBXBuildFile; fileRef = 6A17F6D023A15A2D2444E705 /* tap.wav */; };
 		C6B3F2F5D489DE975507FCD2 /* rankup.wav in Resources */ = {isa = PBXBuildFile; fileRef = 1749D00C632FDAC79F6F51DE /* rankup.wav */; };
 		C7132D21E619E9C634864F43 /* ProgressStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3DF49E2C4A50BF615248878 /* ProgressStore.swift */; };
+		CEA4D9338E88C2C5AAAC9FB7 /* select.wav in Resources */ = {isa = PBXBuildFile; fileRef = 9A84743DC22D60EFA4229F9E /* select.wav */; };
 		D6EE315CCD674B784BF0C29C /* LessonPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B555210D0D22779F6A57CBA9 /* LessonPlayerView.swift */; };
 		E3A9F95364CD1D229D5ED4D1 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43FA2620A73344519E1F23C4 /* Theme.swift */; };
 		E5D1BE86A1C961E745C7E45E /* almost.wav in Resources */ = {isa = PBXBuildFile; fileRef = 9F68500C0AF48BCAC284D818 /* almost.wav */; };
@@ -61,6 +63,7 @@
 		1C8F18105EE0596C464F8FBC /* VoiceFinderApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceFinderApp.swift; sourceTree = "<group>"; };
 		210AC09AA6A3D24C3291349C /* Confetti.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Confetti.swift; sourceTree = "<group>"; };
 		21C355DACC0F23ED3CAF5D60 /* VoiceCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = VoiceCore; path = Packages/VoiceCore; sourceTree = SOURCE_ROOT; };
+		227C8FEECB99C7F784F79EA3 /* home_music.m4a */ = {isa = PBXFileReference; path = home_music.m4a; sourceTree = "<group>"; };
 		37337C79E60F4EF1A067BBE9 /* DiscoveryFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoveryFlowView.swift; sourceTree = "<group>"; };
 		396ECF1D7760F9808E0AA4E5 /* streak.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = streak.wav; sourceTree = "<group>"; };
 		407E9CD3F8236E141E57DDD9 /* SoundFX.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundFX.swift; sourceTree = "<group>"; };
@@ -80,6 +83,7 @@
 		8EA544773FA9AB664FB95559 /* ProfileViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileViews.swift; sourceTree = "<group>"; };
 		9329681F65F9FAD7A94B1D5E /* NoteText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteText.swift; sourceTree = "<group>"; };
 		984454B28107B4124ADE7AEF /* RankViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RankViews.swift; sourceTree = "<group>"; };
+		9A84743DC22D60EFA4229F9E /* select.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = select.wav; sourceTree = "<group>"; };
 		9AF520851A581AFA5B1DC015 /* SongStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongStore.swift; sourceTree = "<group>"; };
 		9F68500C0AF48BCAC284D818 /* almost.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = almost.wav; sourceTree = "<group>"; };
 		A3DF49E2C4A50BF615248878 /* ProgressStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressStore.swift; sourceTree = "<group>"; };
@@ -127,7 +131,9 @@
 				9F68500C0AF48BCAC284D818 /* almost.wav */,
 				E0E822C9CB193ABD4C242672 /* complete.wav */,
 				D6B9F6C2FFAF148EFB1F3780 /* correct.wav */,
+				227C8FEECB99C7F784F79EA3 /* home_music.m4a */,
 				1749D00C632FDAC79F6F51DE /* rankup.wav */,
+				9A84743DC22D60EFA4229F9E /* select.wav */,
 				7D68C5ED07A7FE4405E73854 /* start.wav */,
 				396ECF1D7760F9808E0AA4E5 /* streak.wav */,
 				6A17F6D023A15A2D2444E705 /* tap.wav */,
@@ -377,7 +383,9 @@
 				E5D1BE86A1C961E745C7E45E /* almost.wav in Resources */,
 				AE71CE88B0E637B930CBF6E3 /* complete.wav in Resources */,
 				F348556281B20D6FCCE93885 /* correct.wav in Resources */,
+				480D82B49DD1944578BA8184 /* home_music.m4a in Resources */,
 				C6B3F2F5D489DE975507FCD2 /* rankup.wav in Resources */,
+				CEA4D9338E88C2C5AAAC9FB7 /* select.wav in Resources */,
 				FE91D3C41EFF5A1C0D283A76 /* songs.json in Resources */,
 				075DF3D2E05C866BFE611C57 /* start.wav in Resources */,
 				948B236FF83708ED20B3E3D0 /* streak.wav in Resources */,
@@ -467,7 +475,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -482,7 +490,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 0.7.0;
+				MARKETING_VERSION = 0.7.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -530,7 +538,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -551,7 +559,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 0.7.0;
+				MARKETING_VERSION = 0.7.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

@@ -5,6 +5,7 @@ import VoiceCore
 struct RootView: View {
     @Environment(\.modelContext) private var ctx
     @Query(sort: \UserProfile.createdAt) private var profiles: [UserProfile]
+    @Environment(\.scenePhase) private var phase
 
     private var active: UserProfile? { profiles.first(where: \.isActive) ?? profiles.first }
 
@@ -32,6 +33,10 @@ struct RootView: View {
             ProgressStore.adoptOrphans(ctx)
             ProgressStore.syncTheme(ctx)
             SoundFX.preload()
+            HomeMusic.play()
+        }
+        .onChange(of: phase) { _, p in
+            if p == .active { HomeMusic.play() } else { HomeMusic.pause(fade: 0.1) }
         }
     }
 

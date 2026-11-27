@@ -95,3 +95,5 @@ write("rankup", render([(0.0, 67, 0.7), (0.08, 71, 0.75), (0.16, 74, 0.8), (0.24
 write("start", render([(0.0, 72, 1.0)], 0.18, gain=0.4, timbre=soft, decay=0.06, glide=(66, 84)))
 # Tap: tiny wooden click for lesson nodes.
 write("tap", render([(0.0, 90, 1.0)], 0.06, gain=0.3, timbre=soft, decay=0.012, attack=0.001))
+# Select (opening a lesson): bubbly pop up into a bright two-note chime.
+write("select", render([(0.0, 79, 0.7), (0.06, 86, 1.0), (0.06, 91, 0.35)], 0.42, gain=0.5, decay=0.11, sparkle=0.3))

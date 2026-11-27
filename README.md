@@ -62,6 +62,7 @@ open VoiceFinder.xcodeproj
 Pick an iPhone simulator and press ▶︎. The simulator uses your Mac's microphone.
 
 - **On your iPhone:** see [docs/RUN_ON_IPHONE.md](docs/RUN_ON_IPHONE.md) (free Apple ID, 7-day signing).
+- **Friends without a Mac/Xcode:** `scripts/make_ipa.sh` builds an unsigned `.ipa`; they install it with AltStore → [docs/INSTALL_FOR_FRIENDS.md](docs/INSTALL_FOR_FRIENDS.md).
 - **Tests:** `cd Packages/VoiceCore && swift test`, or ⌘U in Xcode.
 - **Regenerate the project** after adding files: `brew install xcodegen && xcodegen generate`.
 - **Debug launch arguments** (Debug builds only): `-demoData` sample progress (`-demoXP 3000` to preview a rank), `-openRanks`, `-fakeVoice` simulated singer with audio off, `-openLesson u2l2`, `-openDiscovery`, `-tabSongs`, `-tabVoice`, `-inMemory`. `scripts/sim.sh <args>` builds, installs and launches on the simulator.

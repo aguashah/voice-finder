@@ -1,0 +1,161 @@
+import XCTest
+@testable import VoiceCore
+
+final class VoiceAnalysisTests: XCTestCase {
+    func testSustainedExtremeIgnoresGlitch() {
+        // Held at 45 (A2) for a while with a single 38 glitch.
+        let track: [Double] = [50, 49, 48, 47, 46, 45, 45, 45, 45, 38, 45, 45, 45, 45, 46, 47]
+        XCTAssertEqual(VoiceAnalysis.sustainedExtreme(track, lowest: true) ?? 0, 45, accuracy: 0.6)
+        XCTAssertNil(VoiceAnalysis.sustainedExtreme([50, 51], lowest: true))
+    }
+
+    func testTessituraInsideRange() {
+        let t = VoiceAnalysis.tessitura(lowest: 43, highest: 67, comfortable: 52, speakingMidi: 45)
+        XCTAssertGreaterThanOrEqual(t.lowerBound, 45)
+        XCTAssertLessThanOrEqual(t.upperBound, 65)
+        XCTAssertGreaterThanOrEqual(t.count, 8)
+    }
+
+    func testTessituraNarrowRange() {
+        let t = VoiceAnalysis.tessitura(lowest: 55, highest: 59, comfortable: nil, speakingMidi: nil)
+        XCTAssertEqual(t, 55...59)
+    }
+
+    func testVoiceTypes() {
+        let baritone = VoiceAnalysis.makeProfile(speakingHz: 110, comfortable: 52, lowest: 43, highest: 66)
+        XCTAssertEqual(VoiceAnalysis.estimateType(baritone).type, .baritone)
+        let soprano = VoiceAnalysis.makeProfile(speakingHz: 220, comfortable: 69, lowest: 60, highest: 84)
+        XCTAssertEqual(VoiceAnalysis.estimateType(soprano).type, .soprano)
+        let bass = VoiceAnalysis.makeProfile(speakingHz: 92, comfortable: 48, lowest: 39, highest: 62)
+        XCTAssertEqual(VoiceAnalysis.estimateType(bass).type, .bass)
+        let alto = VoiceAnalysis.makeProfile(speakingHz: 180, comfortable: 60, lowest: 53, highest: 76)
+        XCTAssertEqual(VoiceAnalysis.estimateType(alto).type, .alto)
+    }
+}
+
+final class ExerciseTests: XCTestCase {
+    let profiles = [
+        VoiceAnalysis.makeProfile(speakingHz: 100, comfortable: 50, lowest: 40, highest: 64),
+        VoiceAnalysis.makeProfile(speakingHz: 210, comfortable: 67, lowest: 58, highest: 82),
+        VoiceAnalysis.makeProfile(speakingHz: nil, comfortable: nil, lowest: 52, highest: 66), // narrow
+    ]
+
+    func testEveryExerciseStaysInsideUserRange() {
+        for p in profiles {
+            for lesson in Curriculum.allLessons {
+                for ex in lesson.exercises(for: p) {
+                    XCTAssertGreaterThanOrEqual(ex.lowestTarget, Double(p.lowest), "\(lesson.id)/\(ex.id) too low")
+                    XCTAssertLessThanOrEqual(ex.highestTarget, Double(p.highest), "\(lesson.id)/\(ex.id) too high")
+                    XCTAssertGreaterThan(ex.totalDuration, 1)
+                }
+            }
+        }
+    }
+
+    func testCurriculumIdsUniqueAndUnlocking() {
+        let ids = Curriculum.allLessons.map(\.id)
+        XCTAssertEqual(ids.count, Set(ids).count)
+        XCTAssertTrue(Curriculum.isUnlocked(ids[0], passed: []))
+        XCTAssertFalse(Curriculum.isUnlocked(ids[1], passed: []))
+        XCTAssertTrue(Curriculum.isUnlocked(ids[1], passed: [ids[0]]))
+    }
+
+    func testReviewLesson() {
+        let l = Curriculum.review(weakest: [.slide, .interval], seed: 1)
+        XCTAssertEqual(l.items.count, 4)
+        XCTAssertEqual(Set(l.items.map(\.kind)), [.slide, .interval])
+    }
+}
+
+final class ScoringTests: XCTestCase {
+    let steps = [ExerciseStep(57, 2)]
+
+    func frames(_ f: (Double) -> Double?) -> [PitchFrame] {
+        stride(from: 0.0, to: 2.0, by: 1 / 30).map { PitchFrame(t: $0, midi: f($0)) }
+    }
+
+    func testPerfectAndOff() {
+        XCTAssertEqual(Scoring.score(frames: frames { _ in 57 }, steps: steps, kind: .matchNote).overall, 100)
+        XCTAssertEqual(Scoring.score(frames: frames { _ in 58.5 }, steps: steps, kind: .matchNote).overall, 0)
+        XCTAssertEqual(Scoring.score(frames: frames { _ in nil }, steps: steps, kind: .matchNote).overall, 0)
+        let half = Scoring.score(frames: frames { _ in 57.575 }, steps: steps, kind: .matchNote)
+        XCTAssertEqual(half.accuracy, 50, accuracy: 2)
+        XCTAssertEqual(half.meanCents ?? 0, 57.5, accuracy: 0.1)
+    }
+
+    func testAttackIgnored() {
+        let s = Scoring.score(frames: frames { $0 < 0.2 ? 50 : 57 }, steps: steps, kind: .matchNote)
+        XCTAssertEqual(s.overall, 100)
+    }
+
+    func testStabilityPenalisesWobble() {
+        let steady = Scoring.score(frames: frames { _ in 57.05 }, steps: steps, kind: .holdNote)
+        let wobbly = Scoring.score(frames: frames { 57 + 0.3 * sin($0 * 30) }, steps: steps, kind: .holdNote)
+        XCTAssertEqual(steady.stability, 100)
+        XCTAssertLessThan(wobbly.stability ?? 100, 60)
+        XCTAssertGreaterThan(steady.overall, wobbly.overall)
+    }
+
+    func testGlideTarget() {
+        let g = [ExerciseStep(50, 2, glideTo: 60)]
+        XCTAssertEqual(Scoring.target(at: 1, steps: g)?.midi ?? 0, 55, accuracy: 1e-9)
+        let s = Scoring.score(frames: stride(from: 0.0, to: 2, by: 0.05).map { PitchFrame(t: $0, midi: 50 + 5 * $0) },
+                              steps: g, kind: .slide)
+        XCTAssertEqual(s.overall, 100)
+    }
+
+    func testStreak() {
+        let cal = Calendar(identifier: .gregorian)
+        let d0 = cal.date(from: DateComponents(year: 2026, month: 11, day: 1, hour: 22))!
+        let sameDay = cal.date(byAdding: .hour, value: 1, to: d0)!
+        let nextDay = cal.date(byAdding: .hour, value: 4, to: d0)!
+        let later = cal.date(byAdding: .day, value: 3, to: d0)!
+        XCTAssertEqual(Streak.updated(streak: 3, lastDay: d0, now: sameDay, calendar: cal), 3)
+        XCTAssertEqual(Streak.updated(streak: 3, lastDay: d0, now: nextDay, calendar: cal), 4)
+        XCTAssertEqual(Streak.updated(streak: 3, lastDay: d0, now: later, calendar: cal), 1)
+        XCTAssertEqual(Streak.current(streak: 3, lastDay: d0, now: later, calendar: cal), 0)
+        XCTAssertEqual(Streak.updated(streak: 0, lastDay: nil, now: d0, calendar: cal), 1)
+    }
+}
+
+final class SongTests: XCTestCase {
+    func song(_ low: String, _ high: String) -> Song {
+        Song(id: "x", title: "T", artist: "A", genre: "pop", key: "C major", low: low, high: high,
+             difficulty: 1, verified: false, source: nil)
+    }
+
+    let p = VoiceProfile(lowest: 43, highest: 67, tessituraLow: 48, tessituraHigh: 60)
+
+    func testPerfectFitNoTranspose() {
+        let f = SongMatcher.fit(song("C3", "A3"), to: p)
+        XCTAssertEqual(f.transpose, 0)
+        XCTAssertEqual(f.score, 100)
+        XCTAssertEqual(f.semitonesOutsideTessitura, 0)
+    }
+
+    func testSuggestsTransposeDown() {
+        let f = SongMatcher.fit(song("E3", "E4"), to: p) // 52–64, 4 too high
+        XCTAssertLessThan(f.transpose, 0)
+        XCTAssertTrue(f.reason.contains("down"))
+        XCTAssertGreaterThan(f.score, SongMatcher.fit(song("E3", "E4"), to: p, allowTranspose: false).score)
+    }
+
+    func testRankingPrefersFits() {
+        let songs = [song("C5", "C6"), song("C3", "A3")]
+        let r = SongMatcher.ranked(songs, for: p)
+        XCTAssertEqual(r.first?.song.highMidi, 57)
+    }
+
+    func testBundledCatalogIsValid() throws {
+        // The app's dataset lives outside the package; validate it if present.
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("VoiceFinder/Resources/songs.json")
+        guard let data = try? Data(contentsOf: url) else { throw XCTSkip("songs.json not found at \(url.path)") }
+        let catalog = try SongCatalog.decode(data)
+        XCTAssertEqual(catalog.validate(), [])
+        XCTAssertGreaterThan(catalog.songs.count, 30)
+        for g in catalog.genres { XCTAssertFalse(catalog.songs.filter { $0.genre == g.id }.isEmpty, "empty genre \(g.id)") }
+    }
+}

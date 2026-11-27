@@ -1,0 +1,77 @@
+# 🎤 Voice Finder — find your singing voice, then train it
+
+![iOS 18+](https://img.shields.io/badge/iOS-18%2B-2F80FF?style=flat-square&logo=apple&logoColor=white&labelColor=000000) ![SwiftUI](https://img.shields.io/badge/SwiftUI-native-2F80FF?style=flat-square&logo=swift&logoColor=white&labelColor=000000) ![Vibecoded](https://img.shields.io/badge/vibecoded-with%20Claude-ff5ad9?style=flat-square&labelColor=000000)
+
+> 🤖 **Vibecoded.** This app was built by AI ([Claude](https://claude.ai)) from my prompts. I decided what to build and how it behaves, and I test it on my own iPhone, but I didn't type most of the code. Treat it as a well-used prototype, not production software.
+
+A native iPhone app that measures your voice through the microphone, tells you where it sits, and trains it with short, game-like lessons tuned to **your** range. Blue on black, chunky buttons, streaks and confetti.
+
+<p align="center">
+  <img src="docs/screenshots/voice-card.png" width="230" alt="Your voice result card">
+  <img src="docs/screenshots/learn.png" width="230" alt="Lesson path">
+  <img src="docs/screenshots/songs.png" width="230" alt="Song picks">
+</p>
+<p align="center">
+  <img src="docs/screenshots/exercise.png" width="230" alt="Exercise with live pitch">
+  <img src="docs/screenshots/discovery.png" width="230" alt="Voice test step">
+  <img src="docs/screenshots/onboarding.png" width="230" alt="Onboarding">
+</p>
+
+## What it does
+
+| | Feature | Details |
+|:-:|:--|:--|
+| 🎙️ | **Voice discovery** | Speaking pitch → an easy hummed note → slide to your lowest → slide to your highest. Out comes your range (e.g. `G2–F♯4`), your comfortable zone (tessitura), and an estimated voice type. Retake any time; history is kept. |
+| 🛤️ | **Lesson path** | 5 units, 20 lessons, 9 exercise types: match a note → hold it steady → sirens → intervals → 5-note scales → full scales → arpeggios → melodies → range builder. Every target is placed inside your own range. |
+| 📈 | **Live feedback** | Target bars vs your live pitch line, cents sharp/flat, a 0–100 score per exercise (plus a stability score on held notes). |
+| 🔥 | **Game loop** | XP, daily streak, pass threshold to unlock the next lesson, checkpoints, a "practice weak spots" review built from your lowest-scoring skills, confetti and haptics. |
+| 🎵 | **Song picks** | Best overall fit plus 9 genres. Each song shows key, melody range, difficulty, why it fits, and a transposition tip ("sing it 2 semitones down"). Opens in Apple Music or Spotify. |
+| 🎚️ | **Tuner** | Live note, Hz and cents with a scrolling trace. |
+
+No account, no backend, no tracking. Audio is analysed on the phone and never recorded or uploaded. **No lyrics or song audio are bundled**: the song list is metadata only.
+
+## Stack
+
+- **Swift 6 toolchain + SwiftUI**, iOS 18+, iPhone only, dark mode only.
+- **AVAudioEngine** for mic input and a small built-in synth for reference tones.
+- **YIN pitch detection** written in Swift with **Accelerate/vDSP**, plus a smoother (median filter, octave-jump and glitch rejection, dropout bridging).
+- **SwiftData** for the profile, voice results, lesson records and skill stats.
+- **`VoiceCore`** local Swift package: all the non-UI logic (pitch detection, voice analysis, exercise generation, scoring, song matching), unit-tested on macOS with `swift test`.
+- **XcodeGen** (`project.yml`) generates the project. The generated `VoiceFinder.xcodeproj` is checked in so it opens with one click.
+
+```
+VoiceFinder/            the app (SwiftUI)
+  Audio/                PitchEngine (mic → YIN → smoother), ToneGenerator
+  Design/               colours, chunky buttons, piano strip, pitch graph, confetti
+  Features/             Onboarding · Discovery · Learn · Songs · Voice
+  Data/                 SwiftData models, progress + song stores
+  Resources/songs.json  curated song dataset
+Packages/VoiceCore/     pure logic + 32 unit tests
+```
+
+## Run it
+
+```bash
+git clone git@github.com:SlicingReaper/voice-finder.git
+cd voice-finder
+open VoiceFinder.xcodeproj
+```
+
+Pick an iPhone simulator and press ▶︎. The simulator uses your Mac's microphone.
+
+- **On your iPhone:** see [docs/RUN_ON_IPHONE.md](docs/RUN_ON_IPHONE.md) (free Apple ID, 7-day signing).
+- **Tests:** `cd Packages/VoiceCore && swift test`, or ⌘U in Xcode.
+- **Regenerate the project** after adding files: `brew install xcodegen && xcodegen generate`.
+- **Demo data** for screenshots: run with the launch argument `-demoData` (Debug only).
+
+## The song dataset
+
+`VoiceFinder/Resources/songs.json` holds title, artist, genre, original key, the lowest and highest note of the lead melody, and a difficulty. Every range not yet checked against a score has `"verified": false` and shows as **≈ approximate** in the app. Right now that's all of them. Adding a genre or song is a JSON edit; `swift test` validates the file.
+
+## Status
+
+**v0.1, working prototype.** Voice test, 5 units of lessons, songs, tuner, XP/streaks and celebrations all work in the simulator. Next: verify the song ranges, tune scoring on real voices, more units and exercise types.
+
+---
+
+🤖 Vibecoded with [Claude](https://claude.ai): I designed, directed and tested it, the AI wrote most of the code. More projects in [`vibecoded`](https://github.com/SlicingReaper/vibecoded).

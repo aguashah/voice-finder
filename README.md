@@ -62,7 +62,8 @@ Pick an iPhone simulator and press ▶︎. The simulator uses your Mac's microph
 - **On your iPhone:** see [docs/RUN_ON_IPHONE.md](docs/RUN_ON_IPHONE.md) (free Apple ID, 7-day signing).
 - **Tests:** `cd Packages/VoiceCore && swift test`, or ⌘U in Xcode.
 - **Regenerate the project** after adding files: `brew install xcodegen && xcodegen generate`.
-- **Demo data** for screenshots: run with the launch argument `-demoData` (Debug only).
+- **Debug launch arguments** (Debug builds only): `-demoData` sample progress, `-fakeVoice` simulated singer with audio off, `-openLesson u2l2`, `-openDiscovery`, `-tabSongs`, `-tabVoice`, `-inMemory`. `scripts/sim.sh <args>` builds, installs and launches on the simulator.
+- **Simulator mic:** if the app hangs or quits when it starts listening in the simulator, macOS hasn't given *Simulator* microphone access (System Settings → Privacy & Security → Microphone). Real iPhones aren't affected.
 
 ## The song dataset
 
@@ -70,7 +71,7 @@ Pick an iPhone simulator and press ▶︎. The simulator uses your Mac's microph
 
 ## Status
 
-**v0.1, working prototype.** Voice test, 5 units of lessons, songs, tuner, XP/streaks and celebrations all work in the simulator. Next: verify the song ranges, tune scoring on real voices, more units and exercise types.
+**v0.1, working prototype.** Voice test, 5 units of lessons, songs, tuner, XP/streaks and celebrations are built; builds clean with 0 warnings and all 32 tests pass. Real-voice testing on the iPhone is next. Next: verify the song ranges, tune scoring on real voices, more units and exercise types.
 
 ---
 

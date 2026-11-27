@@ -14,6 +14,9 @@ final class VoiceAnalysisTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(t.lowerBound, 45)
         XCTAssertLessThanOrEqual(t.upperBound, 65)
         XCTAssertGreaterThanOrEqual(t.count, 8)
+        // A G2–G4 baritone's comfortable zone should be roughly C3–C4, not down at the bottom.
+        XCTAssertGreaterThanOrEqual(t.lowerBound, 47)
+        XCTAssertGreaterThanOrEqual(t.upperBound, 59)
     }
 
     func testTessituraNarrowRange() {

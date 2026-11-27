@@ -111,8 +111,10 @@ public enum VoiceAnalysis {
         guard span >= 6 else { return lowest...max(highest, lowest + 1) }
 
         var center = Double(lowest + highest) / 2
-        if let c = comfortable, (lowest...highest).contains(c) { center = (center + Double(c)) / 2 }
-        if let s = speakingMidi { center = (center * 3 + (s + 5)) / 4 }
+        // People hum their "easy" note low, so it only nudges (25 %).
+        if let c = comfortable, (lowest...highest).contains(c) { center = center * 0.75 + Double(c) * 0.25 }
+        // Singing sits above speech: the speaking pitch can only push the zone *up*.
+        if let s = speakingMidi, s + 5 > center { center = (center + s + 5) / 2 }
 
         let width = min(max(Double(span) * 0.5, 7), 14)
         let margin = span >= 12 ? 2 : 1

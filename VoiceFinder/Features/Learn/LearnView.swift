@@ -36,6 +36,10 @@ struct LearnView: View {
             }
             .safeAreaInset(edge: .top) { topBar(profile) }
             .onAppear {
+                #if DEBUG
+                if let id = DebugArgs.value("-openLesson"), playing == nil { playing = Curriculum.lesson(id: id) }
+                if DebugArgs.has("-openDiscovery") { showDiscovery = true }
+                #endif
                 if let id = currentLessonID {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
                         withAnimation { proxy.scrollTo(id, anchor: .center) }
@@ -64,7 +68,7 @@ struct LearnView: View {
         }
         .padding(.horizontal, Metrics.gutter)
         .padding(.vertical, 10)
-        .background(Color.vfBackground.opacity(0.96))
+        .background(Color.vfBackground.ignoresSafeArea(edges: .top))
         .overlay(alignment: .bottom) { Rectangle().fill(Color.vfStroke).frame(height: 1) }
     }
 

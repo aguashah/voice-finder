@@ -31,7 +31,7 @@ struct ExerciseView: View {
             PitchGraph(steps: exercise.steps, frames: frames, playhead: playhead, height: 300)
                 .overlay(alignment: .topTrailing) { phaseBadge.padding(12) }
 
-            liveReadout
+            liveReadout.opacity(phase == .result ? 0 : 1)
 
             Spacer(minLength: 0)
             controls
@@ -126,7 +126,14 @@ struct ExerciseView: View {
                 let t = Date().timeIntervalSince(start)
                 if t > total + 0.15 { break }
                 playhead = t
-                frames.append(PitchFrame(t: t, midi: engine.pitch?.midi))
+                var midi = engine.pitch?.midi
+                #if DEBUG
+                // -fakeVoice: a slightly wobbly singer that follows the target, for screenshots.
+                if DebugArgs.has("-fakeVoice"), let target = Scoring.target(at: max(0, t - 0.12), steps: exercise.steps) {
+                    midi = target.midi + 0.12 * sin(t * 9) + 0.05
+                }
+                #endif
+                frames.append(PitchFrame(t: t, midi: midi))
                 try? await Task.sleep(for: .milliseconds(33))
                 guard id == runID else { return }
             }

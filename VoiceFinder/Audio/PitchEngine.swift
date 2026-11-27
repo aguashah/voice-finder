@@ -28,6 +28,10 @@ final class PitchEngine {
     func start() {
         users += 1
         guard !isRunning else { return }
+        #if DEBUG
+        // -fakeVoice: screenshot mode, no real audio (the simulator's mic bridge can hang).
+        if DebugArgs.has("-fakeVoice") { isRunning = true; return }
+        #endif
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
@@ -68,6 +72,9 @@ final class PitchEngine {
     func stop() {
         users = max(0, users - 1)
         guard users == 0, isRunning else { return }
+        #if DEBUG
+        if DebugArgs.has("-fakeVoice") { isRunning = false; return }
+        #endif
         tone.silence()
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()

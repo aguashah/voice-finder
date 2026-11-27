@@ -173,3 +173,66 @@ final class PitchMathTests: XCTestCase {
         for m in 30...90 { XCTAssertEqual(Pitch.midi(named: Pitch.name(m)), m) }
     }
 }
+
+/// Runs a synthetic singer through the same chain as the app (YIN, hop 512 @ 48 kHz → smoother → 60 Hz UI sampling).
+final class EndToEndExpressionTests: XCTestCase {
+    /// Voice-like tone: fundamental + harmonics, with optional vibrato (rate Hz, ± cents).
+    func voice(seconds: Double, midi: Double, vibRate: Double = 0, vibCents: Double = 0, amp: Double = 0.3) -> [Float] {
+        let sr = 48_000.0
+        var phase = 0.0
+        return (0..<Int(seconds * sr)).map { i in
+            let t = Double(i) / sr
+            let m = midi + vibCents / 100 * sin(2 * .pi * vibRate * t)
+            phase += 2 * .pi * Pitch.hz(fromMidi: m) / sr
+            return Float(amp * (sin(phase) + 0.5 * sin(2 * phase) + 0.3 * sin(3 * phase) + 0.15 * sin(4 * phase)) / 1.95)
+        }
+    }
+
+    /// What ExerciseView records: smoothed pitch, sampled every ~16 ms.
+    func appFrames(_ x: [Float]) -> [PitchFrame] {
+        let sr = 48_000.0, win = 2048, hop = 512
+        let yin = YINDetector(sampleRate: sr, windowSize: win)
+        let smoother = PitchSmoother()
+        var outputs: [(Double, Double?, Float)] = []
+        var i = win
+        while i <= x.count {
+            let frame = Array(x[(i - win)..<i])
+            let e = yin.detect(frame)
+            let p = smoother.process(e)
+            var rms: Float = 0; for s in frame { rms += s * s }
+            outputs.append((Double(i) / sr, p?.midi, 10 * log10(max(rms / Float(win), 1e-12))))
+            i += hop
+        }
+        // UI samples the latest value every 16 ms.
+        var frames: [PitchFrame] = []
+        var k = 0
+        for t in stride(from: outputs.first!.0, to: outputs.last!.0, by: 0.016) {
+            while k + 1 < outputs.count, outputs[k + 1].0 <= t { k += 1 }
+            frames.append(PitchFrame(t: t, midi: outputs[k].1, db: outputs[k].2))
+        }
+        return frames
+    }
+
+    func testRealisticVibratoSurvivesTheChain() throws {
+        for (rate, cents) in [(5.5, 40.0), (4.5, 25.0), (6.5, 60.0)] {
+            let f = appFrames(voice(seconds: 3, midi: 52, vibRate: rate, vibCents: cents))
+            let v = try XCTUnwrap(VocalExpression.vibrato(f), "rate \(rate)")
+            XCTAssertEqual(v.rate, rate, accuracy: 1.0, "rate \(rate)/\(cents)")
+            XCTAssertGreaterThan(VocalExpression.vibratoScore(rate: v.rate, width: v.width), 0.7,
+                                 "rate \(rate) cents \(cents) measured \(v.rate)/s ±\(v.width)")
+        }
+    }
+
+    func testStraightVoiceIsNotVibrato() {
+        let f = appFrames(voice(seconds: 3, midi: 52))
+        let q = VocalExpression.vibrato(f).map { VocalExpression.vibratoScore(rate: $0.rate, width: $0.width) } ?? 0
+        XCTAssertLessThan(q, 0.2)
+    }
+
+    func testLoudnessContrastSurvivesTheChain() {
+        let soft = appFrames(voice(seconds: 2, midi: 55, amp: 0.05))
+        let loud = appFrames(voice(seconds: 2, midi: 55, amp: 0.2))
+        func med(_ f: [PitchFrame]) -> Double { let d = f.compactMap(\.db).sorted(); return Double(d[d.count / 2]) }
+        XCTAssertEqual(med(loud) - med(soft), 12, accuracy: 1.5) // ×4 amplitude ≈ +12 dB
+    }
+}

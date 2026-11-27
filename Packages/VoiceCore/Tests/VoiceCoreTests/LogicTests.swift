@@ -9,6 +9,27 @@ final class VoiceAnalysisTests: XCTestCase {
         XCTAssertNil(VoiceAnalysis.sustainedExtreme([50, 51], lowest: true))
     }
 
+    func testVocalFryIsNotCountedAsLowestNote() throws {
+        var gen = SeededGenerator(seed: 11)
+        var samples: [VoiceAnalysis.Sample] = []
+        // Slide down, hold a clean E2 (40)…
+        for m in stride(from: 50.0, through: 40.5, by: -0.5) { samples.append(.init(midi: m, raw: m, confidence: 0.95)) }
+        for _ in 0..<20 { let r = 40 + 0.05 * gen.unit(); samples.append(.init(midi: 40, raw: r, confidence: 0.94)) }
+        // …then drop into creaky fry around B1 (35): jumpy raw pitch, shaky confidence. The smoother output looks steady.
+        for _ in 0..<30 { samples.append(.init(midi: 35, raw: 35 + 1.2 * gen.unit(), confidence: 0.6 + 0.15 * gen.unit())) }
+        let r = try XCTUnwrap(VoiceAnalysis.cleanLowest(samples))
+        XCTAssertEqual(r.midi, 40, accuracy: 0.5)
+        XCTAssertTrue(r.skippedFry)
+    }
+
+    func testCleanLowNoteStillCounts() throws {
+        // A real, clean low note (even below E2) must not be thrown away.
+        let samples = (0..<30).map { i in VoiceAnalysis.Sample(midi: 38, raw: 38 + (i % 2 == 0 ? 0.04 : -0.04), confidence: 0.93) }
+        let r = try XCTUnwrap(VoiceAnalysis.cleanLowest(samples))
+        XCTAssertEqual(r.midi, 38, accuracy: 0.1)
+        XCTAssertFalse(r.skippedFry)
+    }
+
     func testTessituraInsideRange() {
         let t = VoiceAnalysis.tessitura(lowest: 43, highest: 67, comfortable: 52, speakingMidi: 45)
         XCTAssertGreaterThanOrEqual(t.lowerBound, 45)

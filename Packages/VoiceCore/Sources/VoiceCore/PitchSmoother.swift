@@ -4,6 +4,8 @@ public struct SmoothedPitch: Sendable, Equatable {
     public let frequency: Double
     public let midi: Double
     public let confidence: Double
+    /// This frame's unsmoothed estimate (semitones). Frame-to-frame jumps in it reveal creaky "vocal fry".
+    public var rawMidi: Double? = nil
 
     public var nearestMidi: Int { Int(midi.rounded()) }
     public var cents: Double { (midi - midi.rounded()) * 100 }
@@ -72,7 +74,7 @@ public final class PitchSmoother {
         if history.count > medianLength { history.removeFirst(history.count - medianLength) }
 
         let med = Self.median(history) ?? m
-        let out = SmoothedPitch(frequency: Pitch.hz(fromMidi: med), midi: med, confidence: e.confidence)
+        let out = SmoothedPitch(frequency: Pitch.hz(fromMidi: med), midi: med, confidence: e.confidence, rawMidi: m)
         last = out
         return out
     }

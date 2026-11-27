@@ -91,6 +91,46 @@ public enum VoiceAnalysis {
     /// Lowest (or highest) note that was *held*: the extreme of rolling medians over
     /// `window` consecutive voiced frames that mostly sit on one note.
     /// Brief glitches and cracks therefore don't count as range.
+    /// One captured moment for the range test.
+    public struct Sample: Sendable {
+        public let midi: Double
+        public let raw: Double?
+        public let confidence: Double
+        public init(midi: Double, raw: Double?, confidence: Double) { self.midi = midi; self.raw = raw; self.confidence = confidence }
+    }
+
+    public struct LowestResult: Sendable {
+        public let midi: Double
+        /// Lower notes were heard but sounded creaky (vocal fry), so they were left out.
+        public let skippedFry: Bool
+    }
+
+    /// Lowest *clean* held note. Vocal fry (the creaky rattle below your real range) is irregular from cycle to cycle:
+    /// low detector confidence and a jumpy raw pitch. Those windows don't count, and below E2 the bar is stricter,
+    /// since clean notes that low are rare.
+    public static func cleanLowest(_ samples: [Sample], window: Int = 8) -> LowestResult? {
+        guard samples.count >= window else { return nil }
+        var best: Double?
+        var lowestHeard: Double?
+        for i in 0...(samples.count - window) {
+            let w = Array(samples[i..<(i + window)])
+            let midis = w.map(\.midi)
+            guard let med = median(midis),
+                  Double(midis.filter { abs($0 - med) <= 1.0 }.count) >= Double(window) * 0.75 else { continue }
+            lowestHeard = min(lowestHeard ?? med, med)
+            let conf = w.map(\.confidence).reduce(0, +) / Double(window)
+            let raws = w.compactMap(\.raw)
+            let jumps = zip(raws.dropFirst(), raws).map { abs($0 - $1) }
+            let jitter = median(jumps) ?? 0
+            let veryLow = med < 40 // below E2
+            let clean = conf >= (veryLow ? 0.85 : 0.72) && jitter <= (veryLow ? 0.2 : 0.35)
+            guard clean else { continue }
+            best = min(best ?? med, med)
+        }
+        guard let best else { return nil }
+        return LowestResult(midi: best, skippedFry: (lowestHeard ?? best) < best - 1)
+    }
+
     public static func sustainedExtreme(_ midis: [Double], lowest: Bool, window: Int = 6) -> Double? {
         guard midis.count >= window else { return nil }
         var result: Double?

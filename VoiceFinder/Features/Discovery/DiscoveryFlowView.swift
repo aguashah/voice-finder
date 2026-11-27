@@ -55,14 +55,16 @@ struct DiscoveryFlowView: View {
                 case .low:
                     CaptureStepView(
                         title: "Go low",
-                        instruction: "Start on your easy note and slide down as low as you can. Hold the lowest note you can make clearly.",
+                        instruction: "Start on your easy note and slide down as low as you can. Hold the lowest note you can sing with a clear tone.",
                         symbol: "arrow.down.to.line", seconds: 8,
                         summarize: { frames in
-                            guard let m = VoiceAnalysis.sustainedExtreme(frames.map(\.midi), lowest: true, window: 8) else { return nil }
-                            return ("Lowest held note: \(Pitch.name(Int(m.rounded())))", m)
+                            let samples = frames.map { VoiceAnalysis.Sample(midi: $0.midi, raw: $0.rawMidi, confidence: $0.confidence) }
+                            guard let r = VoiceAnalysis.cleanLowest(samples, window: 8) else { return nil }
+                            let note = "Lowest clear note: \(Pitch.name(Int(r.midi.rounded())))"
+                            return (r.skippedFry ? note + " (creaky notes below it skipped)" : note, r.midi)
                         },
                         onNext: { lowest = Int($0.rounded()); advance() }
-                    ) { tip("Breathy or croaky? That still counts if the pitch is steady.") }
+                    ) { tip("Stop when your voice turns creaky or rattly (\"vocal fry\"). That doesn't count as singing.") }
                     .id(Step.low)
                 case .high:
                     CaptureStepView(

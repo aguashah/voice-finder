@@ -48,7 +48,7 @@ VoiceFinder/            the app (SwiftUI)
   Features/             Onboarding · Discovery · Learn · Songs · Voice
   Data/                 SwiftData models, progress + song stores
   Resources/songs.json  curated song dataset
-Packages/VoiceCore/     pure logic + 56 unit tests
+Packages/VoiceCore/     pure logic + 58 unit tests
 ```
 
 ## Run it
@@ -74,7 +74,7 @@ Pick an iPhone simulator and press ▶︎. The simulator uses your Mac's microph
 
 ## Status
 
-**v0.6, working prototype, running on my iPhone.** v0.6: vibrato and dynamics units (84 lessons), rank divisions shown in the ladder. v0.5: 4 advanced units. v0.4: ranks with tier themes. v0.3: 1,000+ songs and fairer song scores, 48 lessons with goals, longer holds, steadier cents meter. v0.2 after the first real-voice test: easier starter units, fairer scoring (a slow start or singing an octave away no longer counts against you), faster pitch tracking, named profiles and tidier note names. Builds clean with 0 warnings and all 56 tests pass. Next: verify the song ranges, keep tuning scoring on real voices, more units.
+**v0.6, working prototype, running on my iPhone.** v0.6: vibrato and dynamics units (84 lessons), rank divisions shown in the ladder. v0.5: 4 advanced units. v0.4: ranks with tier themes. v0.3: 1,000+ songs and fairer song scores, 48 lessons with goals, longer holds, steadier cents meter. v0.2 after the first real-voice test: easier starter units, fairer scoring (a slow start or singing an octave away no longer counts against you), faster pitch tracking, named profiles and tidier note names. Builds clean with 0 warnings and all 58 tests pass. Next: verify the song ranges, keep tuning scoring on real voices, more units.
 
 ---
 

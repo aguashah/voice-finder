@@ -63,6 +63,22 @@ final class ExerciseTests: XCTestCase {
         XCTAssertTrue(Curriculum.isUnlocked(ids[1], passed: [ids[0]]))
     }
 
+    func testStarterUnitsComeFirstAndAreGentle() {
+        let starters = Curriculum.units.prefix(3).flatMap(\.lessons)
+        XCTAssertTrue(starters.allSatisfy { $0.level == .starter })
+        XCTAssertEqual(Curriculum.allLessons.first?.items.first?.kind, .freeNote)
+        XCTAssertEqual(Curriculum.units.map(\.id), Array(1...Curriculum.units.count))
+        let p = profiles[0]
+        for l in starters {
+            for e in l.exercises(for: p) {
+                XCTAssertEqual(e.tolerance, .gentle)
+                // Starter notes stay well inside the comfortable zone.
+                XCTAssertGreaterThanOrEqual(e.lowestTarget, Double(p.tessituraLow))
+                XCTAssertLessThanOrEqual(e.highestTarget, Double(p.tessituraHigh))
+            }
+        }
+    }
+
     func testReviewLesson() {
         let l = Curriculum.review(weakest: [.slide, .interval], seed: 1)
         XCTAssertEqual(l.items.count, 4)
@@ -81,9 +97,44 @@ final class ScoringTests: XCTestCase {
         XCTAssertEqual(Scoring.score(frames: frames { _ in 57 }, steps: steps, kind: .matchNote).overall, 100)
         XCTAssertEqual(Scoring.score(frames: frames { _ in 58.5 }, steps: steps, kind: .matchNote).overall, 0)
         XCTAssertEqual(Scoring.score(frames: frames { _ in nil }, steps: steps, kind: .matchNote).overall, 0)
-        let half = Scoring.score(frames: frames { _ in 57.575 }, steps: steps, kind: .matchNote)
+        // Standard: full credit to 20¢, zero at 120¢ → 70¢ off is half credit.
+        let half = Scoring.score(frames: frames { _ in 57.7 }, steps: steps, kind: .matchNote)
         XCTAssertEqual(half.accuracy, 50, accuracy: 2)
-        XCTAssertEqual(half.meanCents ?? 0, 57.5, accuracy: 0.1)
+        XCTAssertEqual(half.meanCents ?? 0, 70, accuracy: 0.1)
+    }
+
+    func testLateStartForgiven() {
+        // Silent for the first second, then spot on: shouldn't be punished for reacting slowly.
+        let f = stride(from: 0.0, to: 3.2, by: 1 / 30).map { PitchFrame(t: $0, midi: $0 < 1 ? nil : 57) }
+        XCTAssertGreaterThanOrEqual(Scoring.score(frames: f, steps: steps, kind: .matchNote).overall, 95)
+    }
+
+    func testOctaveAwayStillCounts() {
+        let low = Scoring.score(frames: frames { _ in 45 }, steps: steps, kind: .matchNote)
+        XCTAssertEqual(low.overall, 90)
+        XCTAssertEqual(low.octaveShift, -1)
+        let gentle = Scoring.score(frames: frames { _ in 69 }, steps: steps, kind: .matchNote, tolerance: .gentle)
+        XCTAssertEqual(gentle.overall, 100)
+        XCTAssertEqual(gentle.octaveShift, 1)
+        // A fifth off is not an octave error.
+        XCTAssertEqual(Scoring.score(frames: frames { _ in 50 }, steps: steps, kind: .matchNote).overall, 0)
+    }
+
+    func testGentleIsKinder() {
+        let std = Scoring.score(frames: frames { _ in 57.8 }, steps: steps, kind: .matchNote)
+        let gen = Scoring.score(frames: frames { _ in 57.8 }, steps: steps, kind: .matchNote, tolerance: .gentle)
+        XCTAssertGreaterThan(gen.overall, std.overall + 20)
+        XCTAssertGreaterThanOrEqual(gen.overall, 70)
+    }
+
+    func testFreeNoteAnyPitch() {
+        // Any steady note passes, wherever it is; silence doesn't.
+        let s = Scoring.score(frames: frames { _ in 49.1 }, steps: steps, kind: .freeNote, tolerance: .gentle)
+        XCTAssertGreaterThanOrEqual(s.overall, 95)
+        XCTAssertEqual(Scoring.score(frames: frames { _ in nil }, steps: steps, kind: .freeNote, tolerance: .gentle).overall, 0)
+        let patchy = Scoring.score(frames: frames { $0.truncatingRemainder(dividingBy: 0.5) < 0.25 ? 52 : nil },
+                                   steps: steps, kind: .freeNote, tolerance: .gentle)
+        XCTAssertLessThan(patchy.overall, s.overall)
     }
 
     func testAttackIgnored() {

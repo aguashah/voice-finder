@@ -19,6 +19,7 @@ final class PitchEngine {
     @ObservationIgnored private let tone = ToneGenerator()
     @ObservationIgnored private let pipeline = AnalysisPipeline()
     @ObservationIgnored private var sourceNode: AVAudioSourceNode?
+    @ObservationIgnored private var sinkNode: AVAudioSinkNode?
     @ObservationIgnored private var users = 0
     @ObservationIgnored private var playbackID = 0
 
@@ -35,7 +36,8 @@ final class PitchEngine {
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
-            try session.setPreferredIOBufferDuration(0.01)
+            // Small IO buffers: the mic reaches the detector every ~5 ms instead of in ~100 ms chunks.
+            try session.setPreferredIOBufferDuration(0.005)
             try session.setActive(true)
 
             let input = engine.inputNode
@@ -46,8 +48,12 @@ final class PitchEngine {
             pipeline.configure(sampleRate: inFormat.sampleRate) { [weak self] p, db in
                 Task { @MainActor in self?.receive(p, db) }
             }
-            input.removeTap(onBus: 0)
-            input.installTap(onBus: 0, bufferSize: 1024, format: inFormat, block: Self.makeTap(pipeline))
+            // A sink node gets audio at the hardware buffer size; an input tap batches ~100 ms on iOS.
+            if let old = sinkNode { engine.disconnectNodeInput(old); engine.detach(old) }
+            let sink = AVAudioSinkNode(receiverBlock: Self.makeSink(pipeline))
+            engine.attach(sink)
+            engine.connect(input, to: sink, format: inFormat)
+            sinkNode = sink
 
             if sourceNode == nil {
                 let outRate = engine.outputNode.outputFormat(forBus: 0).sampleRate
@@ -76,7 +82,6 @@ final class PitchEngine {
         if DebugArgs.has("-fakeVoice") { isRunning = false; return }
         #endif
         tone.silence()
-        engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         isRunning = false
         pitch = nil
@@ -135,8 +140,11 @@ final class PitchEngine {
     }
 
     // Built outside the main actor: these run on real-time audio threads.
-    nonisolated private static func makeTap(_ p: AnalysisPipeline) -> AVAudioNodeTapBlock {
-        { buffer, _ in p.ingest(buffer) }
+    nonisolated private static func makeSink(_ p: AnalysisPipeline) -> AVAudioSinkNodeReceiverBlock {
+        { _, frameCount, abl in
+            p.ingest(abl, frames: Int(frameCount))
+            return noErr
+        }
     }
 
     nonisolated private static func makeRender(_ t: ToneGenerator) -> AVAudioSourceNodeRenderBlock {
@@ -148,11 +156,12 @@ final class PitchEngine {
 final class AnalysisPipeline: @unchecked Sendable {
     private let queue = DispatchQueue(label: "voicefinder.pitch", qos: .userInteractive)
     private var detector: YINDetector?
-    private let smoother = PitchSmoother()
+    // Runs at ~94 frames/s (hop 512 @ 48 kHz), so 5-frame median ≈ 27 ms and jumps confirm in ~21 ms.
+    private let smoother = PitchSmoother(maxDropoutFrames: 6)
     private var window: [Float] = []
     private var sinceLast = 0
     private let windowSize = 2048
-    private let hop = 1024
+    private let hop = 512
     private var onResult: (@Sendable (SmoothedPitch?, Float) -> Void)?
     var muted = false
 
@@ -167,9 +176,12 @@ final class AnalysisPipeline: @unchecked Sendable {
         }
     }
 
-    func ingest(_ buffer: AVAudioPCMBuffer) {
-        guard let ch = buffer.floatChannelData?[0] else { return }
-        let samples = Array(UnsafeBufferPointer(start: ch, count: Int(buffer.frameLength)))
+    func ingest(_ abl: UnsafePointer<AudioBufferList>, frames: Int) {
+        let list = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: abl))
+        guard let first = list.first, let data = first.mData, frames > 0 else { return }
+        let ptr = data.assumingMemoryBound(to: Float.self)
+        let stride = max(1, Int(first.mNumberChannels)) // interleaved input: take channel 0
+        let samples = (0..<frames).map { ptr[$0 * stride] }
         queue.async { [self] in process(samples) }
     }
 
@@ -180,7 +192,7 @@ final class AnalysisPipeline: @unchecked Sendable {
         let size = detector.windowSize
         if window.count > size * 2 { window.removeFirst(window.count - size * 2) }
         guard window.count >= size, sinceLast >= hop else { return }
-        sinceLast = 0
+        sinceLast = 0 // if a big chunk arrived, analyse only the newest window: freshness beats completeness
 
         if muted {
             smoother.reset()

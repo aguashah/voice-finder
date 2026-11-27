@@ -2,8 +2,12 @@ import Foundation
 import SwiftData
 import VoiceCore
 
+/// One singer. Everyone on the phone gets their own range, progress and stats.
 @Model
 final class UserProfile {
+    var name: String = ""
+    var isActive: Bool = false
+    var colorIndex: Int = 0
     var createdAt: Date = Date()
     var hasOnboarded: Bool = false
     var xp: Int = 0
@@ -12,7 +16,18 @@ final class UserProfile {
     var lastPracticeDay: Date?
     var lessonsCompleted: Int = 0
 
-    init() {}
+    @Relationship(deleteRule: .cascade, inverse: \VoiceResult.owner) var voiceResults: [VoiceResult]? = []
+    @Relationship(deleteRule: .cascade, inverse: \LessonRecord.owner) var lessonRecords: [LessonRecord]? = []
+    @Relationship(deleteRule: .cascade, inverse: \SkillStat.owner) var skillStats: [SkillStat]? = []
+
+    init(name: String = "") { self.name = name }
+
+    var results: [VoiceResult] { (voiceResults ?? []).sorted { $0.date > $1.date } }
+    var latestVoice: VoiceResult? { results.first }
+    var records: [LessonRecord] { lessonRecords ?? [] }
+    var skills: [SkillStat] { skillStats ?? [] }
+    var passedLessons: Set<String> { Set(records.filter(\.passed).map(\.lessonID)) }
+    var initial: String { name.trimmingCharacters(in: .whitespaces).first.map { String($0).uppercased() } ?? "?" }
 
     var currentStreak: Int { Streak.current(streak: streak, lastDay: lastPracticeDay, now: .now) }
     var practisedToday: Bool { lastPracticeDay.map { Calendar.current.isDateInToday($0) } ?? false }
@@ -30,6 +45,7 @@ final class VoiceResult {
     var voiceTypeRaw: String = VoiceType.baritone.rawValue
     var runnerUpRaw: String = VoiceType.tenor.rawValue
     var confidenceRaw: String = "leaning"
+    var owner: UserProfile?
 
     init(profile p: VoiceProfile, estimate e: VoiceTypeEstimate, date: Date = .now) {
         self.date = date
@@ -52,12 +68,13 @@ final class VoiceResult {
 
 @Model
 final class LessonRecord {
-    @Attribute(.unique) var lessonID: String
+    var lessonID: String = ""
     var bestScore: Int = 0
     var lastScore: Int = 0
     var passed: Bool = false
     var attempts: Int = 0
     var lastPlayed: Date = Date()
+    var owner: UserProfile?
 
     init(lessonID: String) { self.lessonID = lessonID }
 }
@@ -65,9 +82,10 @@ final class LessonRecord {
 /// Running average per exercise kind; the weakest kinds feed review lessons.
 @Model
 final class SkillStat {
-    @Attribute(.unique) var kindRaw: String
+    var kindRaw: String = ""
     var average: Double = 0
     var count: Int = 0
+    var owner: UserProfile?
 
     init(kind: ExerciseKind) { kindRaw = kind.rawValue }
 

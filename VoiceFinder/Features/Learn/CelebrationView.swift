@@ -5,6 +5,7 @@ struct CelebrationView: View {
     let outcome: LessonOutcome
     let onContinue: () -> Void
     let onRetry: () -> Void
+    var suggestBreak = false
 
     @State private var shownScore = 0
     @State private var pop = false
@@ -28,7 +29,7 @@ struct CelebrationView: View {
 
                 HStack(spacing: 12) {
                     tile("Score", "\(shownScore)", .vfBlue, "target")
-                    tile("XP", "+\(outcome.xpGained)", .vfGold, "bolt.fill")
+                    tile("XP", "+\(outcome.xpGained)", .vfGold, "star.fill")
                     tile("Streak", "\(outcome.streakAfter)", .vfOrange, "flame.fill")
                 }
                 .padding(.horizontal, Metrics.gutter)
@@ -36,6 +37,7 @@ struct CelebrationView: View {
                 if outcome.streakAfter > outcome.streakBefore && outcome.streakAfter > 1 {
                     Text("🔥 \(outcome.streakAfter)-day streak!").font(.vf(18, .heavy)).foregroundStyle(Color.vfOrange)
                 }
+                if suggestBreak { breakCard.padding(.horizontal, Metrics.gutter) }
                 Spacer()
                 VStack(spacing: 10) {
                     if !outcome.passed {
@@ -51,6 +53,21 @@ struct CelebrationView: View {
             withAnimation(.spring(response: 0.5, dampingFraction: 0.55)) { pop = true }
             withAnimation(.easeOut(duration: 0.9).delay(0.2)) { shownScore = outcome.average }
         }
+    }
+
+    /// A friendly nudge after several lessons in a row. Just advice: every button still works.
+    private var breakCard: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "cup.and.saucer.fill").font(.vf(22, .heavy)).foregroundStyle(Color.vfBlueLight)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Nice session! Time for a sip of water?").font(.vf(16, .heavy)).foregroundStyle(.white)
+                Text("Voices tire quietly. A 5-minute break now keeps the next lessons sounding good. Keep going if you feel fresh.")
+                    .font(.vf(13, .semibold)).foregroundStyle(Color.vfTextDim)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.vfBlueDeep))
     }
 
     private func tile(_ title: String, _ value: String, _ color: Color, _ icon: String) -> some View {

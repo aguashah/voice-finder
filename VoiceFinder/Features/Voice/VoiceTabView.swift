@@ -4,8 +4,9 @@ import VoiceCore
 
 struct VoiceTabView: View {
     @Environment(\.modelContext) private var ctx
-    @Query(sort: \VoiceResult.date, order: .reverse) private var results: [VoiceResult]
     @Query private var profiles: [UserProfile]
+    private var user: UserProfile? { profiles.first(where: \.isActive) ?? profiles.first }
+    private var results: [VoiceResult] { user?.results ?? [] }
     @State private var showDiscovery = false
     @State private var confirmReset = false
 
@@ -13,7 +14,13 @@ struct VoiceTabView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text("My voice").font(.vf(32, .heavy)).foregroundStyle(.white).padding(.top, 8)
+                    HStack {
+                        Text(user.map { "\($0.name)'s voice" } ?? "My voice").font(.vf(32, .heavy)).foregroundStyle(.white)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                        Spacer()
+                        if let user { ProfileButton(profile: user) }
+                    }
+                    .padding(.top, 8)
 
                     if let latest = results.first {
                         VoiceCardView(result: latest)
@@ -47,7 +54,7 @@ struct VoiceTabView: View {
                         .background(RoundedRectangle(cornerRadius: Metrics.corner, style: .continuous).fill(Color.vfCard))
                     }
 
-                    if let p = profiles.first { statsRow(p) }
+                    if let p = user { statsRow(p) }
 
                     if results.count > 1 {
                         SectionTitle(text: "History")
@@ -71,7 +78,7 @@ struct VoiceTabView: View {
             .fullScreenCover(isPresented: $showDiscovery) {
                 DiscoveryFlowView(onFinish: { _ in showDiscovery = false })
             }
-            .confirmationDialog("Reset XP, streak and lesson progress? Your voice results are kept.",
+            .confirmationDialog("Reset \(user.map { "\($0.name)'s" } ?? "your") XP, streak and lesson progress? Voice results are kept.",
                                 isPresented: $confirmReset, titleVisibility: .visible) {
                 Button("Reset progress", role: .destructive) { ProgressStore.resetProgress(ctx) }
                 Button("Cancel", role: .cancel) {}
@@ -82,7 +89,7 @@ struct VoiceTabView: View {
     private func statsRow(_ p: UserProfile) -> some View {
         HStack(spacing: 10) {
             statTile("flame.fill", "\(p.currentStreak)", "Day streak", .vfOrange)
-            statTile("bolt.fill", "\(p.xp)", "Total XP", .vfGold)
+            statTile("star.fill", "\(p.xp)", "Total XP", .vfGold)
             statTile("checkmark.seal.fill", "\(p.lessonsCompleted)", "Lessons", .vfBlue)
         }
     }
@@ -106,8 +113,8 @@ struct VoiceTabView: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(Pitch.rangeName(r.lowest, r.highest)).font(.vf(15, .heavy)).foregroundStyle(Color.vfBlueLight)
-                Text("comfy \(Pitch.rangeName(r.tessituraLow, r.tessituraHigh))").font(.vf(12, .semibold)).foregroundStyle(Color.vfTextDim)
+                Text(notes: Pitch.rangeName(r.lowest, r.highest), size: 15).foregroundStyle(Color.vfBlueLight)
+                Text(notes: "comfy \(Pitch.rangeName(r.tessituraLow, r.tessituraHigh))", size: 12, weight: .semibold).foregroundStyle(Color.vfTextDim)
             }
         }
         .padding(14)

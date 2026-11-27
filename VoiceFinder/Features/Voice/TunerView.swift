@@ -12,7 +12,7 @@ struct TunerView: View {
         VStack(spacing: 24) {
             Spacer()
             VStack(spacing: 4) {
-                Text(p?.noteName ?? "–").font(.system(size: 110, weight: .heavy, design: .rounded))
+                Text(notes: p?.noteName ?? "–", size: 110)
                     .foregroundStyle(.white).contentTransition(.numericText()).monospacedDigit()
                     .animation(.spring(response: 0.2), value: p?.nearestMidi)
                 Text(p.map { String(format: "%.1f Hz", $0.frequency) } ?? "Sing or hum a note")

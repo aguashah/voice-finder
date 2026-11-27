@@ -12,7 +12,14 @@ struct VoiceFinderApp: App {
         do {
             container = try ModelContainer(for: schema, configurations: config)
         } catch {
-            fatalError("Could not open the database: \(error)")
+            // Last resort if an old database can't be migrated: start fresh rather than crash on launch.
+            let path = config.url.path
+            for suffix in ["", "-shm", "-wal"] { try? FileManager.default.removeItem(atPath: path + suffix) }
+            do {
+                container = try ModelContainer(for: schema, configurations: config)
+            } catch {
+                fatalError("Could not open the database: \(error)")
+            }
         }
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-demoData") {

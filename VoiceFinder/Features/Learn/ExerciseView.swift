@@ -25,7 +25,7 @@ struct ExerciseView: View {
                 Spacer()
                 Text("\(number)/\(of)").font(.vf(14, .heavy)).foregroundStyle(Color.vfTextFaint)
             }
-            Text(exercise.title).font(.vf(30, .heavy)).foregroundStyle(.white)
+            Text(notes: exercise.title, size: 30).foregroundStyle(.white)
             Text(exercise.instruction).font(.vf(16, .semibold)).foregroundStyle(Color.vfTextDim)
 
             PitchGraph(steps: exercise.steps, frames: frames, playhead: playhead, height: 300)
@@ -56,7 +56,7 @@ struct ExerciseView: View {
         HStack(alignment: .center, spacing: 16) {
             let p = phase == .singing ? engine.pitch : nil
             VStack(alignment: .leading, spacing: 0) {
-                Text(p?.noteName ?? "–").font(.vf(40, .heavy)).foregroundStyle(.white).monospacedDigit()
+                Text(notes: p?.noteName ?? "–", size: 40).foregroundStyle(.white).monospacedDigit()
                     .contentTransition(.numericText())
                 Text(centsText(p)).font(.vf(14, .bold)).foregroundStyle(Color.vfTextDim).monospacedDigit()
             }
@@ -91,7 +91,9 @@ struct ExerciseView: View {
 
     private func centsFromTarget(_ p: SmoothedPitch?) -> Double? {
         guard let p, let t = playhead, let target = Scoring.target(at: t, steps: exercise.steps) else { return nil }
-        return (p.midi - target.midi) * 100
+        var d = p.midi - target.midi
+        if abs(d) >= 9 { d -= 12 * (d / 12).rounded() } // an octave away still counts
+        return d * 100
     }
 
     private func centsText(_ p: SmoothedPitch?) -> String {
@@ -120,12 +122,12 @@ struct ExerciseView: View {
             }
 
             phase = .singing
-            let start = Date()
+            // The clock starts when you do (up to 1.5 s grace), so a slow start isn't scored as a miss.
+            var start = Date()
+            var waiting = true
             let total = exercise.totalDuration
             while true {
-                let t = Date().timeIntervalSince(start)
-                if t > total + 0.15 { break }
-                playhead = t
+                var t = Date().timeIntervalSince(start)
                 var midi = engine.pitch?.midi
                 #if DEBUG
                 // -fakeVoice: a slightly wobbly singer that follows the target, for screenshots.
@@ -133,12 +135,25 @@ struct ExerciseView: View {
                     midi = target.midi + 0.12 * sin(t * 9) + 0.05
                 }
                 #endif
+                if waiting {
+                    if midi != nil || t > Scoring.maxOnset {
+                        waiting = false
+                        start = Date(); t = 0
+                    } else {
+                        playhead = 0
+                        try? await Task.sleep(for: .milliseconds(33))
+                        guard id == runID else { return }
+                        continue
+                    }
+                }
+                if t > total + 0.15 { break }
+                playhead = t
                 frames.append(PitchFrame(t: t, midi: midi))
-                try? await Task.sleep(for: .milliseconds(33))
+                try? await Task.sleep(for: .milliseconds(16))
                 guard id == runID else { return }
             }
             playhead = nil
-            let s = Scoring.score(frames: frames, steps: exercise.steps, kind: exercise.kind)
+            let s = Scoring.score(frames: frames, steps: exercise.steps, kind: exercise.kind, tolerance: exercise.tolerance)
             score = s
             withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { phase = .result }
             if s.overall >= 70 { Haptics.success() } else if s.overall >= 40 { Haptics.warning() } else { Haptics.error() }
@@ -179,7 +194,9 @@ struct ScoreBanner: View {
     private var detail: String {
         var parts = ["Accuracy \(score.accuracy)"]
         if let s = score.stability { parts.append("Stability \(s)") }
-        if let c = score.meanCents, abs(c) > 20 { parts.append(c > 0 ? "a bit sharp" : "a bit flat") }
+        if score.octaveShift != 0 {
+            parts.append(score.octaveShift < 0 ? "an octave lower, still counts" : "an octave higher, still counts")
+        } else if let c = score.meanCents, abs(c) > 20 { parts.append(c > 0 ? "a bit sharp" : "a bit flat") }
         return parts.joined(separator: " · ")
     }
 }

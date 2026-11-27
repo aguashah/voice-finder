@@ -42,7 +42,7 @@ struct PianoStrip: View {
                 let r = CGRect(x: xOf[m]! + 1, y: 0, width: w - 2, height: keyH)
                 ctx.fill(Path(roundedRect: r, cornerRadius: 4), with: .color(color(m, black: false)))
                 if m % 12 == 0 {
-                    ctx.draw(Text(Pitch.name(m)).font(.vf(10, .heavy)).foregroundColor(.vfTextDim),
+                    ctx.draw(Text(notes: Pitch.name(m), size: 10).foregroundColor(.vfTextDim),
                              at: CGPoint(x: xOf[m]! + w / 2, y: size.height - 6))
                 }
             }

@@ -32,7 +32,7 @@ struct PitchGraph: View {
                 var line = Path(); line.move(to: CGPoint(x: labelW, y: yy)); line.addLine(to: CGPoint(x: size.width, y: yy))
                 ctx.stroke(line, with: .color(Pitch.isBlackKey(m) ? Color.white.opacity(0.03) : Color.white.opacity(0.07)), lineWidth: 1)
                 if !Pitch.isBlackKey(m), rowH > 9 || m % 12 == 0 {
-                    ctx.draw(Text(Pitch.name(m)).font(.vf(9, .bold)).foregroundColor(.vfTextFaint),
+                    ctx.draw(Text(notes: Pitch.name(m), size: 9, weight: .bold).foregroundColor(.vfTextFaint),
                              at: CGPoint(x: labelW / 2, y: yy))
                 }
             }
@@ -92,7 +92,7 @@ struct CentsMeter: View {
                         .frame(width: 22, height: 22)
                         .overlay(Circle().strokeBorder(.white, lineWidth: 3))
                         .offset(x: CGFloat(max(-50, min(50, c)) / 50) * (w / 2 - 11))
-                        .animation(.spring(response: 0.25, dampingFraction: 0.8), value: c)
+                        .animation(.spring(response: 0.1, dampingFraction: 0.9), value: c)
                 }
             }
             .frame(maxHeight: .infinity)

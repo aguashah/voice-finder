@@ -3,7 +3,8 @@ import SwiftUI
 import VoiceCore
 
 struct SongsView: View {
-    @Query(sort: \VoiceResult.date, order: .reverse) private var results: [VoiceResult]
+    @Query private var profiles: [UserProfile]
+    private var results: [VoiceResult] { (profiles.first(where: \.isActive) ?? profiles.first)?.results ?? [] }
     @State private var genre: String? = nil
     @State private var selected: SongFit?
 
@@ -59,8 +60,7 @@ struct SongsView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Songs for you").font(.vf(32, .heavy)).foregroundStyle(.white)
-            Text("Your comfortable zone: \(Pitch.rangeName(profile.tessituraLow, profile.tessituraHigh))")
-                .font(.vf(15, .bold)).foregroundStyle(Color.vfBlueLight)
+            Text(notes: "Your comfortable zone: \(Pitch.rangeName(profile.tessituraLow, profile.tessituraHigh))", size: 15, weight: .bold).foregroundStyle(Color.vfBlueLight)
         }
         .padding(.top, 8)
     }
@@ -99,7 +99,7 @@ struct SongRow: View {
                 Text(s.title).font(.vf(17, .heavy)).foregroundStyle(.white).lineLimit(1)
                 Text(s.artist).font(.vf(14, .semibold)).foregroundStyle(Color.vfTextDim).lineLimit(1)
                 HStack(spacing: 6) {
-                    Text((s.verified ? "" : "≈ ") + s.rangeName).font(.vf(12, .heavy)).foregroundStyle(Color.vfBlueLight)
+                    Text(notes: (s.verified ? "" : "≈ ") + s.rangeName, size: 12).foregroundStyle(Color.vfBlueLight)
                     if fit.transpose != 0 {
                         Pill(text: "\(fit.transpose > 0 ? "+" : "−")\(abs(fit.transpose)) st", icon: "arrow.up.arrow.down", color: .vfGold)
                     }

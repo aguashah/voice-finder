@@ -6,9 +6,10 @@ import VoiceCore
 struct LearnView: View {
     @Environment(\.modelContext) private var ctx
     @Query private var profiles: [UserProfile]
-    @Query(sort: \VoiceResult.date, order: .reverse) private var results: [VoiceResult]
-    @Query private var records: [LessonRecord]
-    @Query private var skills: [SkillStat]
+    private var user: UserProfile? { profiles.first(where: \.isActive) ?? profiles.first }
+    private var results: [VoiceResult] { user?.results ?? [] }
+    private var records: [LessonRecord] { user?.records ?? [] }
+    private var skills: [SkillStat] { user?.skills ?? [] }
 
     @State private var playing: Lesson?
     @State private var showDiscovery = false
@@ -19,7 +20,7 @@ struct LearnView: View {
     }
 
     var body: some View {
-        let profile = profiles.first
+        let profile = user
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 22) {
@@ -57,14 +58,15 @@ struct LearnView: View {
     }
 
     private func topBar(_ p: UserProfile?) -> some View {
-        HStack(spacing: 18) {
+        HStack(spacing: 14) {
+            if let p { ProfileButton(profile: p) }
             if let r = results.first {
                 Pill(text: r.voiceType.displayName, icon: "waveform", color: .vfBlueLight)
             }
             Spacer()
             StatBadge(icon: "flame.fill", value: "\(p?.currentStreak ?? 0)",
                       color: (p?.practisedToday ?? false) ? .vfOrange : .vfTextFaint)
-            StatBadge(icon: "bolt.fill", value: "\(p?.xp ?? 0)", color: .vfGold)
+            StatBadge(icon: "star.fill", value: "\(p?.xp ?? 0)", color: .vfGold, unit: "XP")
         }
         .padding(.horizontal, Metrics.gutter)
         .padding(.vertical, 10)
@@ -84,7 +86,7 @@ struct LearnView: View {
     }
 
     private var reviewCard: some View {
-        let weak = ProgressStore.weakestKinds(ctx)
+        let weak = user.map(ProgressStore.weakestKinds) ?? []
         return Button {
             playing = Curriculum.review(weakest: weak, seed: Int(Date().timeIntervalSince1970 / 86_400))
         } label: {
@@ -148,7 +150,8 @@ struct LearnView: View {
     private func zigzag(_ i: Int) -> CGFloat { [0, 60, 0, -60][i % 4] }
 
     private func unitSymbol(_ id: Int) -> String {
-        ["music.note", "stairs", "chart.bar.fill", "music.quarternote.3", "arrow.up.and.down.circle.fill"][(id - 1) % 5]
+        ["waveform", "ear.fill", "stairs", "music.note", "arrow.up.and.down", "chart.bar.fill",
+         "music.quarternote.3", "arrow.up.and.down.circle.fill"][(id - 1) % 8]
     }
 }
 

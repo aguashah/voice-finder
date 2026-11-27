@@ -127,11 +127,13 @@ struct StatBadge: View {
     let icon: String
     let value: String
     let color: Color
+    var unit: String? = nil
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: icon).font(.vf(18, .heavy)).foregroundStyle(color)
                 .symbolRenderingMode(.hierarchical)
             Text(value).font(.vf(18, .heavy)).foregroundStyle(color).contentTransition(.numericText())
+            if let unit { Text(unit).font(.vf(12, .heavy)).foregroundStyle(color.opacity(0.7)) }
         }
     }
 }

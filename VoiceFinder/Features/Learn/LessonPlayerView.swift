@@ -13,11 +13,12 @@ struct LessonPlayerView: View {
     @State private var outcome: LessonOutcome?
     @State private var confirmQuit = false
     @State private var exercises: [Exercise] = []
+    @State private var suggestBreak = false
 
     var body: some View {
         VStack(spacing: 0) {
             if let outcome {
-                CelebrationView(outcome: outcome, onContinue: { dismiss() }, onRetry: restart)
+                CelebrationView(outcome: outcome, onContinue: { dismiss() }, onRetry: restart, suggestBreak: suggestBreak)
             } else {
                 HStack(spacing: 14) {
                     Button { confirmQuit = true } label: {
@@ -60,6 +61,7 @@ struct LessonPlayerView: View {
 
     private func finish() {
         outcome = ProgressStore.record(lesson: lesson, results: results, ctx)
+        suggestBreak = PracticeSession.shared.lessonFinished()
         if outcome?.passed == true { Haptics.success() } else { Haptics.warning() }
     }
 

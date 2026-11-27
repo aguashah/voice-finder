@@ -71,7 +71,7 @@ struct VoiceCardView: View {
     private func stat(_ title: String, _ value: String, _ sub: String, highlight: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).font(.vf(11, .heavy)).textCase(.uppercase).tracking(0.8).foregroundStyle(Color.vfTextDim)
-            Text(value).font(.vf(22, .heavy)).foregroundStyle(highlight ? Color.vfBlueLight : .white)
+            Text(notes: value, size: 22).foregroundStyle(highlight ? Color.vfBlueLight : .white)
                 .minimumScaleFactor(0.7).lineLimit(1)
             Text(sub).font(.vf(12, .semibold)).foregroundStyle(Color.vfTextFaint).lineLimit(1)
         }

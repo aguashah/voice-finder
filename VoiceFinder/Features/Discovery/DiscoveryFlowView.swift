@@ -232,7 +232,7 @@ struct CaptureStepView<Extra: View>: View {
                     Button("Listening…") {}.buttonStyle(.chunky(.secondary)).disabled(true)
                 case .review:
                     if let summary {
-                        Text(summary.0).font(.vf(19, .heavy)).foregroundStyle(Color.vfBlueLight)
+                        Text(notes: summary.0, size: 19).foregroundStyle(Color.vfBlueLight)
                         HStack(spacing: 12) {
                             Button("Redo") { record() }.buttonStyle(.chunky(.secondary))
                             Button("Next") { Haptics.success(); onNext(summary.1) }.buttonStyle(.chunky)
@@ -262,7 +262,7 @@ struct CaptureStepView<Extra: View>: View {
                 .animation(.easeOut(duration: 0.1), value: level)
             VStack(spacing: 2) {
                 Image(systemName: symbol).font(.vf(22, .heavy)).foregroundStyle(Color.vfBlueLight)
-                Text(p?.noteName ?? "–").font(.vf(64, .heavy)).foregroundStyle(.white)
+                Text(notes: p?.noteName ?? "–", size: 64).foregroundStyle(.white)
                     .contentTransition(.numericText()).monospacedDigit()
                 Text(p.map { "\(Int($0.frequency.rounded())) Hz" } ?? "sing or speak")
                     .font(.vf(15, .bold)).foregroundStyle(Color.vfTextDim)

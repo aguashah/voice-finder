@@ -95,7 +95,7 @@ struct SongDetailView: View {
     private func fact(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.vf(11, .heavy)).textCase(.uppercase).tracking(0.8).foregroundStyle(Color.vfTextDim)
-            Text(value).font(.vf(16, .heavy)).foregroundStyle(.white).minimumScaleFactor(0.7).lineLimit(1)
+            Text(notes: value, size: 16).foregroundStyle(.white).minimumScaleFactor(0.7).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)

@@ -4,21 +4,33 @@ import VoiceCore
 
 struct RootView: View {
     @Environment(\.modelContext) private var ctx
-    @Query private var profiles: [UserProfile]
+    @Query(sort: \UserProfile.createdAt) private var profiles: [UserProfile]
+
+    private var active: UserProfile? { profiles.first(where: \.isActive) ?? profiles.first }
 
     var body: some View {
         Group {
-            if let p = profiles.first, p.hasOnboarded {
-                MainTabs()
-                    .transition(.opacity)
+            if let p = active, !p.name.isEmpty {
+                if p.hasOnboarded {
+                    MainTabs().id(p.persistentModelID).transition(.opacity)
+                } else {
+                    OnboardingView().id(p.persistentModelID).transition(.opacity)
+                }
             } else {
-                OnboardingView()
-                    .transition(.opacity)
+                NameSetupView(existing: active).transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.35), value: profiles.first?.hasOnboarded)
+        .animation(.easeInOut(duration: 0.35), value: stateKey)
         .screenBackground()
-        .task { _ = ProgressStore.profile(ctx) }
+        .task {
+            _ = ProgressStore.profile(ctx)
+            ProgressStore.adoptOrphans(ctx)
+        }
+    }
+
+    private var stateKey: String {
+        guard let p = active else { return "none" }
+        return "\(p.name.isEmpty)-\(p.hasOnboarded)-\(p.createdAt.timeIntervalSince1970)"
     }
 }
 

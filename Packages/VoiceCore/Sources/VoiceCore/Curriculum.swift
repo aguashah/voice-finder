@@ -5,10 +5,11 @@ public struct Lesson: Identifiable, Equatable, Sendable {
     public let title: String
     public let isCheckpoint: Bool
     public let items: [ExerciseRef]
-    public var passThreshold: Int { isCheckpoint ? 75 : 70 }
+    public var level: Level = .standard
+    public var passThreshold: Int { level == .starter ? 60 : (isCheckpoint ? 75 : 70) }
 
     public func exercises(for profile: VoiceProfile) -> [Exercise] {
-        items.map { ExerciseFactory.make($0, profile: profile) }
+        items.map { ExerciseFactory.make($0, profile: profile, level: level) }
     }
 }
 
@@ -24,31 +25,50 @@ public enum Curriculum {
     public static let xpPerLesson = 10
 
     public static let units: [LessonUnit] = [
-        LessonUnit(id: 1, title: "First Notes", subtitle: "Match and hold single notes", lessons: [
+        // Starter units: gentle scoring, notes near the middle of your zone, slower.
+        LessonUnit(id: 1, title: "Warm Up", subtitle: "Just make some sound", lessons: [
+            S("w1l1", "Hello, voice", [.init(.freeNote, 0), .init(.freeNote, 1)]),
+            S("w1l2", "Keep it going", [.init(.freeNote, 1), .init(.freeNote, 2), .init(.freeNote, 0)]),
+            S("w1l3", "Gentle sirens", [.init(.freeNote, 0), .init(.slide, 0), .init(.slide, 1)]),
+            S("w1l4", "Warm-up check", [.init(.freeNote, 2), .init(.slide, 1), .init(.freeNote, 1)], checkpoint: true),
+        ]),
+        LessonUnit(id: 2, title: "Echo", subtitle: "Copy one note at a time", lessons: [
+            S("w2l1", "Copy me", [.init(.matchNote, 0), .init(.freeNote, 0), .init(.matchNote, 0)]),
+            S("w2l2", "A bit lower", [.init(.matchNote, 1), .init(.matchNote, 0), .init(.matchNote, 1)]),
+            S("w2l3", "A bit higher", [.init(.matchNote, 2), .init(.matchNote, 0), .init(.matchNote, 2)]),
+            S("w2l4", "Echo check", [.init(.matchNote, 1), .init(.matchNote, 2), .init(.matchNote, 0), .init(.holdNote, 0)], checkpoint: true),
+        ]),
+        LessonUnit(id: 3, title: "Little Steps", subtitle: "Short holds and tiny moves", lessons: [
+            S("w3l1", "Short holds", [.init(.holdNote, 0), .init(.matchNote, 3), .init(.holdNote, 1)]),
+            S("w3l2", "One step up", [.init(.interval, 0), .init(.matchNote, 4), .init(.interval, 0)]),
+            S("w3l3", "Step and back", [.init(.interval, 1), .init(.interval, 4), .init(.slide, 3)]),
+            S("w3l4", "Steps check", [.init(.interval, 0), .init(.holdNote, 2), .init(.interval, 1), .init(.matchNote, 2)], checkpoint: true),
+        ]),
+        LessonUnit(id: 4, title: "First Notes", subtitle: "Match and hold single notes", lessons: [
             L("u1l1", "Find the note", [.init(.matchNote, 0), .init(.matchNote, 1), .init(.matchNote, 2)]),
             L("u1l2", "Steady does it", [.init(.holdNote, 0), .init(.matchNote, 3), .init(.holdNote, 1)]),
             L("u1l3", "Sirens", [.init(.slide, 0), .init(.slide, 1), .init(.matchNote, 4)]),
             L("u1l4", "Checkpoint", [.init(.holdNote, 2), .init(.slide, 2), .init(.matchNote, 1), .init(.holdNote, 3)], checkpoint: true),
         ]),
-        LessonUnit(id: 2, title: "Steps & Leaps", subtitle: "Intervals and 5-note scales", lessons: [
+        LessonUnit(id: 5, title: "Steps & Leaps", subtitle: "Intervals and 5-note scales", lessons: [
             L("u2l1", "Small steps", [.init(.interval, 0), .init(.interval, 1), .init(.interval, 4)]),
             L("u2l2", "Bigger jumps", [.init(.interval, 2), .init(.interval, 3), .init(.holdNote, 4)]),
             L("u2l3", "Five notes", [.init(.fiveNoteScale, 0), .init(.fiveNoteScale, 1), .init(.interval, 5)]),
             L("u2l4", "Checkpoint", [.init(.fiveNoteScale, 2), .init(.interval, 6), .init(.slide, 3), .init(.fiveNoteScale, 3)], checkpoint: true),
         ]),
-        LessonUnit(id: 3, title: "Scales & Arpeggios", subtitle: "Octave scales and chord shapes", lessons: [
+        LessonUnit(id: 6, title: "Scales & Arpeggios", subtitle: "Octave scales and chord shapes", lessons: [
             L("u3l1", "The full scale", [.init(.fullScale, 0), .init(.fiveNoteScale, 3), .init(.fullScale, 0)]),
             L("u3l2", "Chord jumps", [.init(.arpeggio, 2), .init(.arpeggio, 0), .init(.arpeggio, 1)]),
             L("u3l3", "Up and back", [.init(.fullScale, 1), .init(.arpeggio, 3), .init(.interval, 6)]),
             L("u3l4", "Checkpoint", [.init(.fullScale, 2), .init(.arpeggio, 1), .init(.fullScale, 1), .init(.arpeggio, 3)], checkpoint: true),
         ]),
-        LessonUnit(id: 4, title: "Melodies", subtitle: "Short phrases to sing back", lessons: [
+        LessonUnit(id: 7, title: "Melodies", subtitle: "Short phrases to sing back", lessons: [
             L("u4l1", "First phrases", [.init(.melody, 0), .init(.melody, 1)]),
             L("u4l2", "Shapes", [.init(.melody, 2), .init(.melody, 3), .init(.interval, 3)]),
             L("u4l3", "Leaps in tunes", [.init(.melody, 4), .init(.fullScale, 1), .init(.melody, 0)]),
             L("u4l4", "Checkpoint", [.init(.melody, 1), .init(.melody, 3), .init(.melody, 4), .init(.arpeggio, 0)], checkpoint: true),
         ]),
-        LessonUnit(id: 5, title: "Expand Your Range", subtitle: "Gently widen the edges", lessons: [
+        LessonUnit(id: 8, title: "Expand Your Range", subtitle: "Gently widen the edges", lessons: [
             L("u5l1", "The edges", [.init(.rangeEdge, 0), .init(.rangeEdge, 1), .init(.holdNote, 2)]),
             L("u5l2", "Reach", [.init(.rangeEdge, 2), .init(.rangeEdge, 3), .init(.slide, 2)]),
             L("u5l3", "Edge scales", [.init(.fullScale, 1), .init(.rangeEdge, 1), .init(.arpeggio, 0), .init(.rangeEdge, 0)]),
@@ -76,6 +96,10 @@ public enum Curriculum {
             if items.count < 4 { items.append(.init(k, seed + i + 2)) }
         }
         return Lesson(id: "review", title: "Practice weak spots", isCheckpoint: false, items: Array(items.prefix(4)))
+    }
+
+    private static func S(_ id: String, _ title: String, _ items: [ExerciseRef], checkpoint: Bool = false) -> Lesson {
+        Lesson(id: id, title: title, isCheckpoint: checkpoint, items: items, level: .starter)
     }
 
     private static func L(_ id: String, _ title: String, _ items: [ExerciseRef], checkpoint: Bool = false) -> Lesson {

@@ -1,10 +1,11 @@
 import Foundation
 
 public enum ExerciseKind: String, Codable, CaseIterable, Sendable {
-    case matchNote, holdNote, slide, interval, fiveNoteScale, fullScale, arpeggio, melody, rangeEdge
+    case freeNote, matchNote, holdNote, slide, interval, fiveNoteScale, fullScale, arpeggio, melody, rangeEdge
 
     public var displayName: String {
         switch self {
+        case .freeNote: "Any note"
         case .matchNote: "Match a note"
         case .holdNote: "Hold it steady"
         case .slide: "Slides"
@@ -19,6 +20,7 @@ public enum ExerciseKind: String, Codable, CaseIterable, Sendable {
 
     public var symbol: String {
         switch self {
+        case .freeNote: "waveform"
         case .matchNote: "scope"
         case .holdNote: "line.horizontal.3"
         case .slide: "arrow.up.right"
@@ -48,12 +50,40 @@ public struct ExerciseStep: Codable, Equatable, Sendable {
     }
 }
 
+/// How hard a lesson is. Starter lessons sit near the middle of your zone, last longer and score gently.
+public enum Level: String, Codable, Sendable {
+    case starter, standard
+
+    public var tolerance: Tolerance { self == .starter ? .gentle : .standard }
+}
+
+/// Cents window for scoring: full credit up to `full`, falling to zero at `zero`.
+public struct Tolerance: Equatable, Sendable {
+    public let full: Double
+    public let zero: Double
+    /// Credit factor for a note sung an octave away (e.g. a man echoing a high tone).
+    public let octaveFactor: Double
+
+    public init(full: Double, zero: Double, octaveFactor: Double) {
+        self.full = full; self.zero = zero; self.octaveFactor = octaveFactor
+    }
+
+    public static let gentle = Tolerance(full: 35, zero: 200, octaveFactor: 1)
+    public static let standard = Tolerance(full: 20, zero: 120, octaveFactor: 0.9)
+}
+
 public struct Exercise: Identifiable, Equatable, Sendable {
     public let id: String
     public let kind: ExerciseKind
     public let title: String
     public let instruction: String
     public let steps: [ExerciseStep]
+    public var level: Level = .standard
+    public var tolerance: Tolerance { level.tolerance }
+
+    public init(id: String, kind: ExerciseKind, title: String, instruction: String, steps: [ExerciseStep], level: Level = .standard) {
+        self.id = id; self.kind = kind; self.title = title; self.instruction = instruction; self.steps = steps; self.level = level
+    }
 
     public var totalDuration: Double { steps.reduce(0) { $0 + $1.duration } }
     public var lowestTarget: Double { steps.map { min($0.midi, $0.glideTo ?? $0.midi) }.min() ?? 60 }
@@ -68,10 +98,22 @@ public struct ExerciseRef: Equatable, Sendable {
 
 /// Builds concrete exercises from a recipe, placed inside *this* user's tessitura.
 public enum ExerciseFactory {
-    public static func make(_ ref: ExerciseRef, profile p: VoiceProfile) -> Exercise {
+    public static func make(_ ref: ExerciseRef, profile p: VoiceProfile, level: Level = .standard) -> Exercise {
+        var e = build(ref, profile: p, level: level)
+        e.level = level
+        return e
+    }
+
+    private static func build(_ ref: ExerciseRef, profile p: VoiceProfile, level: Level) -> Exercise {
         let v = ref.variant
         let tLo = Double(p.tessituraLow), tHi = Double(p.tessituraHigh)
-        func pos(_ f: Double) -> Double { (tLo + f * (tHi - tLo)).rounded() }
+        let easy = level == .starter
+        /// Starter lessons pull every note towards the middle of the zone and slow down.
+        func pos(_ f: Double) -> Double {
+            let g = easy ? 0.5 + (f - 0.5) * 0.45 : f
+            return (tLo + g * (tHi - tLo)).rounded()
+        }
+        let slow = easy ? 1.35 : 1.0
         /// Root so that root+top stays inside the tessitura (or at worst the full range).
         func root(for top: Double, preferred f: Double) -> Double {
             var r = pos(f)
@@ -86,23 +128,29 @@ public enum ExerciseFactory {
         let id = "\(ref.kind.rawValue)-\(v)"
 
         switch ref.kind {
+        case .freeNote:
+            let n = pos([0.4, 0.5, 0.3][v % 3])
+            let secs = [3.0, 4.0, 5.0][v % 3]
+            return Exercise(id: id, kind: .freeNote, title: ["Hello, voice", "Keep it going", "Long hum"][v % 3],
+                            instruction: "Hum or sing any easy note and keep it going. The line is only a guide.",
+                            steps: [ExerciseStep(n, secs)])
         case .matchNote:
             let f = [0.5, 0.3, 0.7, 0.2, 0.8][v % 5]
             let n = pos(f)
             return Exercise(id: id, kind: .matchNote, title: "Match \(Pitch.name(Int(n)))",
                             instruction: "Listen, then sing the same note on \"ah\".",
-                            steps: [ExerciseStep(n, 2.5)])
+                            steps: [ExerciseStep(n, easy ? 3.5 : 2.5)])
         case .holdNote:
             let f = [0.5, 0.35, 0.65, 0.25, 0.75][v % 5]
             let n = pos(f)
             return Exercise(id: id, kind: .holdNote, title: "Hold \(Pitch.name(Int(n)))",
                             instruction: "Sing the note and keep it as flat as a ruler.",
-                            steps: [ExerciseStep(n, 4 + Double(v % 3))])
+                            steps: [ExerciseStep(n, easy ? 3 : 4 + Double(v % 3))])
         case .slide:
             let pairs: [(Double, Double)] = [(0.3, 0.7), (0.7, 0.3), (0.15, 0.85), (0.3, 0.8)]
             let (a, b) = pairs[v % pairs.count]
-            var steps = [ExerciseStep(pos(a), 0.6), ExerciseStep(pos(a), 2.4, glideTo: pos(b)), ExerciseStep(pos(b), 0.6)]
-            if v % pairs.count == 3 { steps += [ExerciseStep(pos(b), 2.4, glideTo: pos(a)), ExerciseStep(pos(a), 0.6)] }
+            var steps = [ExerciseStep(pos(a), 0.6 * slow), ExerciseStep(pos(a), 2.4 * slow, glideTo: pos(b)), ExerciseStep(pos(b), 0.6 * slow)]
+            if v % pairs.count == 3 { steps += [ExerciseStep(pos(b), 2.4 * slow, glideTo: pos(a)), ExerciseStep(pos(a), 0.6 * slow)] }
             return Exercise(id: id, kind: .slide, title: "Siren slide",
                             instruction: "Slide smoothly like a siren. No steps, just glide.",
                             steps: steps)
@@ -110,9 +158,9 @@ public enum ExerciseFactory {
             let intervals: [(Double, String)] = [(2, "Major 2nd"), (4, "Major 3rd"), (5, "Perfect 4th"),
                                                  (7, "Perfect 5th"), (3, "Minor 3rd"), (9, "Major 6th"), (12, "Octave")]
             let (iv, name) = intervals[v % intervals.count]
-            let r = root(for: iv, preferred: 0.35)
-            var steps = [ExerciseStep(r, 1.2), ExerciseStep(r + iv, 1.4)]
-            if v % 2 == 1 { steps.append(ExerciseStep(r, 1.2)) }
+            let r = root(for: iv, preferred: easy ? 0.4 : 0.35)
+            var steps = [ExerciseStep(r, 1.2 * slow), ExerciseStep(r + iv, 1.4 * slow)]
+            if v % 2 == 1 { steps.append(ExerciseStep(r, 1.2 * slow)) }
             return Exercise(id: id, kind: .interval, title: name,
                             instruction: "Sing the low note, then jump cleanly to the high one.",
                             steps: steps)

@@ -98,6 +98,23 @@ public final class YINDetector {
                 guard minVal <= maxAperiodicity else { return nil }
             }
 
+            // Octave-up guard: a low voice through a phone mic often has weak odd harmonics, so the
+            // signal almost repeats every *half* period and YIN's first dip lands an octave too high.
+            // If the dip at 2× (or 3×) the lag is much cleaner, the true pitch is that lower one.
+            // A genuinely high note is about equally periodic at both lags (noise affects both alike).
+            for multiple in [2, 3] {
+                let target = best * multiple
+                guard target + 2 <= tauMax else { continue }
+                var low = target - max(2, target / 30), lowVal = cmnd[low]
+                for t in (target - max(2, target / 30))...min(tauMax, target + max(2, target / 30)) where cmnd[t] < lowVal {
+                    low = t; lowVal = cmnd[t]
+                }
+                if cmnd[best] > 0.02, lowVal < cmnd[best] * 0.5 {
+                    best = low
+                    break
+                }
+            }
+
             // Parabolic interpolation around the dip for sub-sample accuracy.
             var refined = Double(best)
             if best > 1, best < tauMax {

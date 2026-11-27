@@ -236,3 +236,90 @@ final class EndToEndExpressionTests: XCTestCase {
         XCTAssertEqual(med(loud) - med(soft), 12, accuracy: 1.5) // ×4 amplitude ≈ +12 dB
     }
 }
+
+/// Phone mics barely pick up a low voice's fundamental, so the 2nd harmonic dominates.
+/// YIN then tends to report the note an octave too high.
+final class WeakFundamentalTests: XCTestCase {
+    func tone(_ hz: Double, partials: [Double], sr: Double = 48_000, n: Int = 2048, offset: Int = 0) -> [Float] {
+        (0..<n).map { i in
+            let t = Double(i + offset) / sr
+            return Float(partials.enumerated().reduce(0.0) { acc, p in acc + p.element * sin(2 * .pi * hz * Double(p.offset + 1) * t) } * 0.25)
+        }
+    }
+
+    func testLowVoiceWithWeakFundamentalIsNotAnOctaveUp() throws {
+        let yin = YINDetector(sampleRate: 48_000)
+        // B2 (123 Hz) with the fundamental mostly filtered out, like an iPhone mic.
+        for (hz, name) in [(123.47, "B2"), (98.0, "G2"), (110.0, "A2"), (146.83, "D3")] {
+            for weak in [0.15, 0.3] {
+                for off in [0, 777, 5000] {
+                    let e = try XCTUnwrap(yin.detect(tone(hz, partials: [weak, 1.0, 0.6, 0.35, 0.2], offset: off)))
+                    XCTAssertEqual(Pitch.midi(fromHz: e.frequency), Pitch.midi(fromHz: hz), accuracy: 0.5,
+                                   "\(name) weak=\(weak) read as \(Pitch.name(Int(Pitch.midi(fromHz: e.frequency).rounded())))")
+                }
+            }
+        }
+    }
+
+    /// The real-world case from the phone: low "ah", odd harmonics weak, even ones strong, plus noise and wobble.
+    func testWeakOddHarmonicsNotReadAnOctaveUp() {
+        let sr = 48_000.0
+        let yin = YINDetector(sampleRate: sr)
+        var gen = SeededGenerator(seed: 7)
+        for hz in [98.0, 123.47, 146.83, 196.0] {
+            for noise in [0.0, 0.1] {
+                var wrong = 0
+                for trial in 0..<20 {
+                    var phase = Double(trial)
+                    let x: [Float] = (0..<2048).map { i in
+                        phase += 2 * .pi * hz * (1 + 0.004 * sin(Double(i) / 300 + Double(trial))) / sr
+                        let s = 0.03 * sin(phase) + sin(2 * phase) + 0.15 * sin(3 * phase + 0.5) + 0.6 * sin(4 * phase + 1)
+                            + 0.1 * sin(5 * phase) + 0.7 * sin(6 * phase + 2)
+                        return Float(s * 0.2 + noise * 0.2 * gen.unit())
+                    }
+                    if let e = yin.detect(x), abs(Pitch.midi(fromHz: e.frequency) - Pitch.midi(fromHz: hz)) > 0.5 { wrong += 1 }
+                }
+                XCTAssertEqual(wrong, 0, "\(hz) Hz noise \(noise)")
+            }
+        }
+    }
+
+    func testNoisyHighNotesStayHigh() {
+        let sr = 48_000.0
+        let yin = YINDetector(sampleRate: sr)
+        var gen = SeededGenerator(seed: 3)
+        for hz in [220.0, 330.0, 523.25, 784.0] {
+            var wrong = 0
+            for trial in 0..<20 {
+                let x: [Float] = (0..<2048).map { i in
+                    let t = Double(i + trial * 911) / sr
+                    let s = sin(2 * .pi * hz * t) + 0.3 * sin(4 * .pi * hz * t) + 0.1 * sin(6 * .pi * hz * t)
+                    return Float(s * 0.25 + 0.08 * gen.unit())
+                }
+                if let e = yin.detect(x), abs(Pitch.midi(fromHz: e.frequency) - Pitch.midi(fromHz: hz)) > 0.5 { wrong += 1 }
+            }
+            XCTAssertEqual(wrong, 0, "\(hz) Hz")
+        }
+    }
+
+    func testRealHighNoteStaysHigh() throws {
+        let yin = YINDetector(sampleRate: 48_000)
+        // A genuine B3/A4 with normal harmonics must not be pulled down an octave.
+        for hz in [246.94, 440.0, 196.0, 329.63] {
+            let e = try XCTUnwrap(yin.detect(tone(hz, partials: [1.0, 0.5, 0.3, 0.15])))
+            XCTAssertEqual(Pitch.midi(fromHz: e.frequency), Pitch.midi(fromHz: hz), accuracy: 0.5, "\(hz)")
+            let bright = try XCTUnwrap(yin.detect(tone(hz, partials: [0.6, 1.0, 0.4])))
+            XCTAssertEqual(Pitch.midi(fromHz: bright.frequency), Pitch.midi(fromHz: hz), accuracy: 0.5, "bright \(hz)")
+        }
+    }
+}
+
+/// Deterministic noise for tests.
+struct SeededGenerator {
+    var state: UInt64
+    init(seed: UInt64) { state = seed &* 0x9E3779B97F4A7C15 | 1 }
+    mutating func unit() -> Double {
+        state ^= state << 13; state ^= state >> 7; state ^= state << 17
+        return Double(state % 2_000_001) / 1_000_000 - 1
+    }
+}

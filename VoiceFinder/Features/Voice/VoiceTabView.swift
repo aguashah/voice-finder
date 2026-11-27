@@ -85,7 +85,9 @@ struct VoiceTabView: View {
                     .tint(.vfBlue)
                     .padding(14)
                     .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.vfCard))
-                    .onChange(of: musicOn) { _, on in if on { HomeMusic.play() } else { HomeMusic.pause() } }
+                    .onChange(of: musicOn) { _, on in
+                        if on { HomeMusic.play() } else { HomeMusic.pause(); SoundFX.idleSession() }
+                    }
 
                     SectionTitle(text: "About")
                     Text("Voice Finder estimates pitch from your microphone on-device. Nothing is recorded or uploaded. Voice types are an estimate from range and speaking pitch, not a diagnosis. Training trumps labels.")

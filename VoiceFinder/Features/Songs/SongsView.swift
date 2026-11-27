@@ -12,7 +12,12 @@ struct SongsView: View {
 
     var body: some View {
         let catalog = SongStore.catalog
-        let fits = SongMatcher.ranked(catalog.songs, for: profile, genre: genre)
+        let fits = SongMatcher.ranked(catalog.songs, for: profile, genres: genre.map { g in
+            Set([g] + catalog.genres.filter { $0.parent == g }.map(\.id))
+        })
+        // The parent genre whose sections show in the second row (Latin → Reggaetón, Bachata, …).
+        let family = genre.flatMap { g in catalog.genres.first { $0.id == g }?.parent ?? g }
+        let sections = catalog.genres.filter { $0.parent != nil && $0.parent == family }
         let shown = genre == nil ? Array(fits.prefix(30)) : fits
 
         NavigationStack {
@@ -22,11 +27,25 @@ struct SongsView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             chip(nil, "⭐️", "Best fit")
-                            ForEach(catalog.genres) { g in chip(g.id, g.emoji, g.name) }
+                            ForEach(catalog.genres.filter { $0.parent == nil }) { g in
+                                chip(g.id, g.emoji, g.name, on: g.id == family)
+                            }
                         }
                         .padding(.horizontal, Metrics.gutter)
                     }
                     .padding(.horizontal, -Metrics.gutter)
+
+                    if let family, !sections.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                chip(family, "", "All", small: true)
+                                ForEach(sections) { g in chip(g.id, g.emoji, g.name, small: true) }
+                            }
+                            .padding(.horizontal, Metrics.gutter)
+                        }
+                        .padding(.horizontal, -Metrics.gutter)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                    }
 
                     if results.isEmpty {
                         Text("Take the voice test for picks matched to your range. Showing picks for a middle range.")
@@ -65,23 +84,24 @@ struct SongsView: View {
         .padding(.top, 8)
     }
 
-    private func chip(_ id: String?, _ emoji: String, _ name: String) -> some View {
-        let on = genre == id
+    private func chip(_ id: String?, _ emoji: String, _ name: String, on: Bool? = nil, small: Bool = false) -> some View {
+        let on = on ?? (genre == id)
         return Button {
             Haptics.tick()
             withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { genre = id }
         } label: {
-            Text("\(emoji) \(name)")
-                .font(.vf(15, .heavy))
+            Text(emoji.isEmpty ? name : "\(emoji) \(name)")
+                .font(.vf(small ? 13 : 15, .heavy))
                 .foregroundStyle(on ? .white : Color.vfTextDim)
-                .padding(.horizontal, 14).padding(.vertical, 10)
+                .padding(.horizontal, small ? 12 : 14).padding(.vertical, small ? 7 : 10)
                 .background(
                     ZStack {
-                        Capsule().fill(on ? Color.vfBlueDark : Color.vfStroke).offset(y: 3)
-                        Capsule().fill(on ? Color.vfBlue : Color.vfCard)
+                        Capsule().fill(on ? Color.vfBlueDark : Color.vfStroke).offset(y: small ? 2 : 3)
+                        Capsule().fill(on ? (small ? Color.vfBlueDeep : Color.vfBlue) : Color.vfCard)
+                            .overlay(Capsule().strokeBorder(on && small ? Color.vfBlue : .clear, lineWidth: 1.5))
                     }
                 )
-                .padding(.bottom, 3)
+                .padding(.bottom, small ? 2 : 3)
         }
         .buttonStyle(.plain)
     }
@@ -100,8 +120,11 @@ struct SongRow: View {
                 Text(s.artist).font(.vf(14, .semibold)).foregroundStyle(Color.vfTextDim).lineLimit(1)
                 HStack(spacing: 6) {
                     Text(notes: (s.verified ? "" : "≈ ") + s.rangeName, size: 12).foregroundStyle(Color.vfBlueLight)
-                    if fit.transpose != 0 {
-                        Pill(text: "\(fit.transpose > 0 ? "+" : "−")\(abs(fit.transpose)) st", icon: "arrow.up.arrow.down", color: .vfGold)
+                    if fit.octave != 0 {
+                        Pill(text: "8ve \(fit.octave < 0 ? "↓" : "↑")", icon: "arrow.up.arrow.down", color: .vfBlueLight)
+                    }
+                    if fit.keyShift != 0 {
+                        Pill(text: "\(fit.keyShift > 0 ? "+" : "−")\(abs(fit.keyShift)) st", icon: "arrow.up.arrow.down", color: .vfGold)
                     }
                     DifficultyDots(level: s.difficulty)
                 }

@@ -2,7 +2,7 @@
 
 Voice Finder isn't on the App Store or TestFlight. You can still install it for free with **AltStore**, which installs apps using your own Apple ID.
 
-**You need:** an iPhone on **iOS 18 or newer**, a **Mac or Windows PC** (only for setup and the weekly refresh), a cable, and the file `VoiceFinder-0.7.1.ipa` (ask me for it).
+**You need:** an iPhone on **iOS 18 or newer**, a **Mac or Windows PC** (only for setup and the weekly refresh), a cable, and the file `VoiceFinder-0.8.0.ipa` (ask me for it).
 **Time:** about 15 minutes the first time.
 
 ---
@@ -26,7 +26,7 @@ Voice Finder isn't on the App Store or TestFlight. You can still install it for 
 
 ## 4. Install Voice Finder
 
-1. Save `VoiceFinder-0.7.1.ipa` on your iPhone (AirDrop it, or save it to Files from a message).
+1. Save `VoiceFinder-0.8.0.ipa` on your iPhone (AirDrop it, or save it to Files from a message).
 2. Open **AltStore** → **My Apps** → **+** (top left) → pick the `.ipa`.
 3. Open **Voice Finder**, type your name, and allow the **microphone**. 🎉
 

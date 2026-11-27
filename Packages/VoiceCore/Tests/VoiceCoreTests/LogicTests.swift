@@ -268,7 +268,28 @@ final class SongTests: XCTestCase {
         let catalog = try SongCatalog.decode(data)
         XCTAssertEqual(catalog.validate(), [])
         XCTAssertGreaterThan(catalog.songs.count, 30)
-        for g in catalog.genres { XCTAssertFalse(catalog.songs.filter { $0.genre == g.id }.isEmpty, "empty genre \(g.id)") }
+        for g in catalog.genres {
+            let ids = Set([g.id] + catalog.genres.filter { $0.parent == g.id }.map(\.id))
+            XCTAssertFalse(catalog.songs.filter { ids.contains($0.genre) }.isEmpty, "empty genre \(g.id)")
+        }
+        // Every Latin section has a real choice.
+        for g in catalog.genres where g.parent == "latin" {
+            XCTAssertGreaterThanOrEqual(catalog.songs.filter { $0.genre == g.id }.count, 40, g.id)
+        }
+    }
+
+    func testWomansSongAnOctaveDownForALowVoice() {
+        let bass = VoiceProfile(lowest: 35, highest: 63, tessituraLow: 40, tessituraHigh: 54)
+        let f = SongMatcher.fit(song("A3", "D5"), to: bass) // 57–74: far too high as recorded
+        XCTAssertEqual(f.octave, -1)
+        XCTAssertGreaterThanOrEqual(f.score, 85)
+        XCTAssertTrue(f.reason.contains("an octave down"))
+        XCTAssertLessThanOrEqual(f.score, 95) // an octave swap never beats singing it as written
+    }
+
+    func testOctaveOnlyWhenNeeded() {
+        XCTAssertEqual(SongMatcher.fit(song("C3", "A3"), to: p).octave, 0)
+        XCTAssertEqual(SongMatcher.fit(song("E3", "E4"), to: p).octave, 0)
     }
 }
 

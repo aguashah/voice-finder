@@ -37,7 +37,7 @@ struct SongDetailView: View {
                 if fit.transpose != 0 {
                     Card(fill: Color.vfGold.opacity(0.12)) {
                         Label {
-                            Text("Try it \(abs(fit.transpose)) semitone\(abs(fit.transpose) == 1 ? "" : "s") \(fit.transpose < 0 ? "lower" : "higher"). Most karaoke apps and backing tracks have a key (♭/♯) control.")
+                            Text(shiftAdvice)
                                 .font(.vf(15, .bold)).foregroundStyle(.white)
                         } icon: {
                             Image(systemName: "arrow.up.arrow.down.circle.fill").foregroundStyle(Color.vfGold).font(.vf(22, .heavy))
@@ -100,5 +100,15 @@ struct SongDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.vfCard))
+    }
+
+    private var shiftAdvice: String {
+        let k = fit.keyShift
+        let key = "\(abs(k)) semitone\(abs(k) == 1 ? "" : "s") \(k < 0 ? "lower" : "higher")"
+        switch (fit.octave, k) {
+        case (0, _): return "Try it \(key). Most karaoke apps and backing tracks have a key (♭/♯) control."
+        case (let o, 0): return "Sing it an octave \(o < 0 ? "lower" : "higher") than the recording, in the same key. Totally normal for a song sung by the other voice range."
+        case (let o, _): return "Sing it an octave \(o < 0 ? "lower" : "higher") than the recording, with the key set \(key)."
+        }
     }
 }

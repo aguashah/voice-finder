@@ -4,6 +4,8 @@ public struct Genre: Codable, Identifiable, Hashable, Sendable {
     public let id: String
     public let name: String
     public let emoji: String
+    /// Set for sections inside a bigger genre (e.g. Bachata inside Latin).
+    public var parent: String? = nil
 }
 
 /// Metadata only. No lyrics, no audio.
@@ -65,8 +67,12 @@ public struct SongCatalog: Codable, Sendable {
 public struct SongFit: Identifiable, Hashable, Sendable {
     public var id: String { song.id }
     public let song: Song
-    /// Semitones to shift the song (negative = lower). 0 = sing as recorded.
+    /// Total semitones to shift the song (negative = lower), octave included. 0 = sing as recorded.
     public let transpose: Int
+    /// −1 / +1 when the song is best sung an octave down / up (e.g. a man singing a woman's song).
+    public var octave: Int { transpose == 0 ? 0 : Int((Double(transpose) / 12).rounded()) }
+    /// The key change on top of any octave: what you'd set on a karaoke key control.
+    public var keyShift: Int { transpose - 12 * octave }
     public let score: Int
     public let reason: String
     public let semitonesOutsideTessitura: Int
@@ -75,6 +81,9 @@ public struct SongFit: Identifiable, Hashable, Sendable {
 
 public enum SongMatcher {
     public static let maxTranspose = 5
+    /// Singing a song an octave away (a man singing a woman's song, or the other way round) is normal,
+    /// so it's allowed for a small fixed cost: such a fit tops out at 95.
+    public static let octaveCost = 1.0
     /// A song's lowest/highest notes are brief peaks, so they may go this far past the comfortable zone for free.
     public static let peakAllowance = 2
 
@@ -87,9 +96,13 @@ public enum SongMatcher {
             let tess = max(0, p.tessituraLow - lo) + max(0, hi - p.tessituraHigh)
             let zone = max(0, zoneLo - lo) + max(0, hi - zoneHi)
             let range = max(0, p.lowest - lo) + max(0, hi - p.highest)
-            return (Double(zone) + Double(range) * 3 + Double(abs(t)) * 0.2, tess, range)
+            let oct = Int((Double(t) / 12).rounded())
+            let shift = Double(abs(t - 12 * oct)) * 0.2 + (oct == 0 ? 0 : octaveCost)
+            return (Double(zone) + Double(range) * 3 + shift, tess, range)
         }
-        let candidates = allowTranspose ? Array(-maxTranspose...maxTranspose) : [0]
+        let candidates = allowTranspose
+            ? [-12, 0, 12].flatMap { o in (-maxTranspose...maxTranspose).map { o + $0 } }
+            : [0]
         let best = candidates.min { a, b in
             let ea = evaluate(a).cost, eb = evaluate(b).cost
             return ea == eb ? abs(a) < abs(b) : ea < eb
@@ -112,20 +125,27 @@ public enum SongMatcher {
         } else {
             reason = "Goes \(e.range) semitone\(e.range == 1 ? "" : "s") past your current range. A stretch goal."
         }
-        if best != 0 {
-            let dir = best < 0 ? "down" : "up"
-            reason = "Sing it \(abs(best)) semitone\(abs(best) == 1 ? "" : "s") \(dir). " + reason
-        }
+        let oct = Int((Double(best) / 12).rounded()), key = best - 12 * oct
+        var moves: [String] = []
+        if oct != 0 { moves.append("an octave \(oct < 0 ? "down" : "up")") }
+        if key != 0 { moves.append("\(abs(key)) semitone\(abs(key) == 1 ? "" : "s") \(key < 0 ? "down" : "up")") }
+        if !moves.isEmpty { reason = "Sing it " + moves.joined(separator: ", then ") + ". " + reason }
         return SongFit(song: song, transpose: best, score: score, reason: reason,
                        semitonesOutsideTessitura: e.tess, semitonesOutsideRange: e.range)
     }
 
     /// Best fits overall. Songs that work as recorded rank above transposed ones at equal score.
     public static func ranked(_ songs: [Song], for p: VoiceProfile, genre: String? = nil) -> [SongFit] {
-        songs.filter { genre == nil || $0.genre == genre }
+        ranked(songs, for: p, genres: genre.map { [$0] })
+    }
+
+    /// `genres`: nil = all songs; otherwise songs in any of these genre ids.
+    public static func ranked(_ songs: [Song], for p: VoiceProfile, genres: Set<String>?) -> [SongFit] {
+        songs.filter { genres == nil || genres!.contains($0.genre) }
             .map { fit($0, to: p) }
             .sorted { a, b in
                 if a.score != b.score { return a.score > b.score }
+                if abs(a.octave) != abs(b.octave) { return abs(a.octave) < abs(b.octave) }
                 if abs(a.transpose) != abs(b.transpose) { return abs(a.transpose) < abs(b.transpose) }
                 return a.song.title < b.song.title
             }

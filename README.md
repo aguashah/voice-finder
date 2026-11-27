@@ -27,7 +27,7 @@ A native iPhone app that measures your voice through the microphone, tells you w
 | 🔥 | **Game loop** | XP, daily streak, pass threshold to unlock the next lesson, checkpoints, a "practice weak spots" review built from your lowest-scoring skills, confetti, haptics, original game sound effects and a home-screen music loop (toggles in My Voice). No energy or lives: you can always keep practising, with a friendly break nudge after a few lessons in a row. |
 | 🏆 | **Ranks** | 8 tiers from Beginner to Vocal Legend (3 divisions each), earned with XP. Each tier recolours the whole app, and the badges get flashier as you climb: wings, rays, a shine sweep, and an animated aurora ring at the top. |
 | 👥 | **Profiles** | Everyone on the phone picks a name and gets their own voice results, lessons, XP and streak. |
-| 🎵 | **Song picks** | 1,000+ songs: best overall fit plus 9 genres (100+ each, Latin the biggest). Each song shows key, melody range, difficulty, why it fits, and a transposition tip ("sing it 2 semitones down"). Opens in Apple Music or Spotify. |
+| 🎵 | **Song picks** | 1,331 songs: best overall fit plus 9 genres (100+ each), with Latin split into 8 sections. Each song shows key, melody range, difficulty, why it fits, and a transposition tip ("sing it 2 semitones down", or an octave down for a song by the other voice range). Opens in Apple Music or Spotify. |
 | 🎚️ | **Tuner** | Live note, Hz and cents with a scrolling trace. |
 
 No account, no backend, no tracking. Audio is analysed on the phone and never recorded or uploaded. **No lyrics or song audio are bundled**: the song list is metadata only.
@@ -71,7 +71,7 @@ Pick an iPhone simulator and press ▶︎. The simulator uses your Mac's microph
 
 ## The song dataset
 
-`VoiceFinder/Resources/songs.json` holds title, artist, genre, original key, the lowest and highest note of the lead melody, and a difficulty. Every range not yet checked against a score has `"verified": false` and shows as **≈ approximate** in the app. Right now that's all 1,035 of them: they are estimates, so expect some to be a few semitones off. Adding a genre or song is a JSON edit; `swift test` validates the file.
+`VoiceFinder/Resources/songs.json` holds title, artist, genre, original key, the lowest and highest note of the lead melody, and a difficulty. Every range not yet checked against a score has `"verified": false` and shows as **≈ approximate** in the app. Right now that’s all 1,331 of them: they are estimates, so expect some to be a few semitones off. Adding a genre or song is a JSON edit; `swift test` validates the file.
 
 ## Status
 

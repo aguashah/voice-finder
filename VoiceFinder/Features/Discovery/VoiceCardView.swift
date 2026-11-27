@@ -32,7 +32,7 @@ struct VoiceCardView: View {
 
             HStack(spacing: 16) {
                 legend(color: .vfBlue, text: "Comfortable")
-                legend(color: Color(hex: 0x3A5D8F), text: "Full range")
+                legend(color: Color.vfBlue.opacity(0.42), text: "Full range")
             }
 
             HStack(spacing: 10) {

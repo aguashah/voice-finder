@@ -10,6 +10,10 @@ struct LessonOutcome {
     let streakBefore: Int
     let streakAfter: Int
     let isNewBest: Bool
+    var rankBefore: Rank = .forXP(0)
+    var rankAfter: Rank = .forXP(0)
+    var promoted: Bool { rankAfter.level > rankBefore.level }
+    var newTier: Bool { rankAfter.tier > rankBefore.tier }
 }
 
 @MainActor
@@ -66,6 +70,15 @@ enum ProgressStore {
         if changed { try? ctx.save() }
     }
 
+    /// Let the app's colours catch up with the active person's rank (call when no lesson is on screen).
+    static func syncTheme(_ ctx: ModelContext) {
+        let p = profile(ctx)
+        if p.themeTierRaw != p.rank.tier.rawValue {
+            p.themeTierRaw = p.rank.tier.rawValue
+            try? ctx.save()
+        }
+    }
+
     // MARK: Voice + lessons (always for the active person)
 
     static func latestVoice(_ ctx: ModelContext) -> VoiceResult? { profile(ctx).latestVoice }
@@ -108,10 +121,12 @@ enum ProgressStore {
         user.bestStreak = max(user.bestStreak, user.streak)
         user.lastPracticeDay = .now
         let xp = Scoring.xp(forLessonScore: avg, passed: passed)
+        let rankBefore = user.rank
         user.xp += xp
         try? ctx.save()
         return LessonOutcome(lesson: lesson, average: avg, passed: passed, xpGained: xp,
-                             streakBefore: before, streakAfter: user.streak, isNewBest: isNewBest)
+                             streakBefore: before, streakAfter: user.streak, isNewBest: isNewBest,
+                             rankBefore: rankBefore, rankAfter: user.rank)
     }
 
     static func weakestKinds(_ user: UserProfile) -> [ExerciseKind] {
@@ -122,7 +137,7 @@ enum ProgressStore {
         let p = profile(ctx)
         for r in p.records { ctx.delete(r) }
         for s in p.skills { ctx.delete(s) }
-        p.xp = 0; p.streak = 0; p.bestStreak = 0; p.lastPracticeDay = nil; p.lessonsCompleted = 0
+        p.xp = 0; p.streak = 0; p.bestStreak = 0; p.lastPracticeDay = nil; p.lessonsCompleted = 0; p.themeTierRaw = 0
         try? ctx.save()
     }
 
@@ -153,7 +168,7 @@ enum ProgressStore {
         for (k, a) in [(ExerciseKind.matchNote, 88.0), (.holdNote, 80), (.slide, 66), (.interval, 61)] {
             let s = SkillStat(kind: k); s.average = a; s.count = 3; ctx.insert(s); s.owner = p
         }
-        p.hasOnboarded = true; p.xp = 315; p.streak = 6; p.bestStreak = 9; p.lessonsCompleted = 13
+        p.hasOnboarded = true; p.xp = Int(DebugArgs.value("-demoXP") ?? "") ?? 315; p.streak = 6; p.bestStreak = 9; p.lessonsCompleted = 13; p.themeTierRaw = p.rank.tier.rawValue
         p.lastPracticeDay = cal.date(byAdding: .day, value: -1, to: .now)
         try? ctx.save()
     }

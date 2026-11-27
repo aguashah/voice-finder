@@ -157,7 +157,7 @@ struct MiniRangeBar: View {
             let y: (Int) -> CGFloat = { m in h * CGFloat(1 - (Double(m) - lo) / (hi - lo)) }
             ZStack(alignment: .top) {
                 Capsule().fill(Color.vfCardRaised).frame(width: 8)
-                Capsule().fill(Color(hex: 0x3A5D8F)).frame(width: 8, height: y(profile.lowest) - y(profile.highest))
+                Capsule().fill(Color.vfBlue.opacity(0.42)).frame(width: 8, height: y(profile.lowest) - y(profile.highest))
                     .offset(y: y(profile.highest))
                 Capsule().fill(Color.vfBlue).frame(width: 8, height: y(profile.tessituraLow) - y(profile.tessituraHigh))
                     .offset(y: y(profile.tessituraHigh))

@@ -9,6 +9,7 @@ struct CelebrationView: View {
 
     @State private var shownScore = 0
     @State private var pop = false
+    @State private var promotionDismissed = false
 
     var body: some View {
         ZStack {
@@ -48,6 +49,13 @@ struct CelebrationView: View {
                 .padding(.horizontal, Metrics.gutter).padding(.bottom, 12)
             }
             if outcome.passed { ConfettiView() }
+            if outcome.promoted && !promotionDismissed {
+                PromotionView(from: outcome.rankBefore, to: outcome.rankAfter) {
+                    withAnimation(.easeOut(duration: 0.3)) { promotionDismissed = true }
+                }
+                .transition(.opacity)
+                .zIndex(2)
+            }
         }
         .onAppear {
             withAnimation(.spring(response: 0.5, dampingFraction: 0.55)) { pop = true }

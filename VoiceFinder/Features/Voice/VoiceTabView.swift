@@ -54,7 +54,10 @@ struct VoiceTabView: View {
                         .background(RoundedRectangle(cornerRadius: Metrics.corner, style: .continuous).fill(Color.vfCard))
                     }
 
-                    if let p = user { statsRow(p) }
+                    if let p = user {
+                        RankCard(rank: p.rank)
+                        statsRow(p)
+                    }
 
                     if results.count > 1 {
                         SectionTitle(text: "History")

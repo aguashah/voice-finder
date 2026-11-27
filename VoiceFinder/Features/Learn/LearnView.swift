@@ -60,9 +60,7 @@ struct LearnView: View {
     private func topBar(_ p: UserProfile?) -> some View {
         HStack(spacing: 14) {
             if let p { ProfileButton(profile: p) }
-            if let r = results.first {
-                Pill(text: r.voiceType.displayName, icon: "waveform", color: .vfBlueLight)
-            }
+            if let p { RankChip(rank: p.rank) }
             Spacer()
             StatBadge(icon: "flame.fill", value: "\(p?.currentStreak ?? 0)",
                       color: (p?.practisedToday ?? false) ? .vfOrange : .vfTextFaint)

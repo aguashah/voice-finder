@@ -34,7 +34,7 @@ struct PianoStrip: View {
                     return .vfOrange.opacity(black ? 0.9 : 0.75)
                 }
                 if highlight.contains(m) { return black ? .vfBlueDark : .vfBlue }
-                if range.contains(m) { return black ? Color(hex: 0x23426F) : Color(hex: 0x3A5D8F) }
+                if range.contains(m) { return black ? Color.vfBlueDark.opacity(0.45) : Color.vfBlue.opacity(0.42) }
                 return black ? Color(hex: 0x050607) : Color(hex: 0x2A2F36)
             }
 

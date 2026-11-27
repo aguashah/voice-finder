@@ -10,8 +10,10 @@
 		0174EBF09E8F4064E2F293D9 /* DiscoveryFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37337C79E60F4EF1A067BBE9 /* DiscoveryFlowView.swift */; };
 		0842AFF67E0870130AB7074F /* SongDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C7BF61B90C0596DA8EE3A23 /* SongDetailView.swift */; };
 		0AF26F3A011F742163C46552 /* PitchGraph.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD264F4300E31E5246577D11 /* PitchGraph.swift */; };
+		0B02A89F442B85333C956F82 /* RankViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 984454B28107B4124ADE7AEF /* RankViews.swift */; };
 		1A453FD159D192E561E05A4A /* PracticeSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 064054696F1505404B6F9B8B /* PracticeSession.swift */; };
 		20964B7B81085FA0027B7039 /* ExerciseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0B3B1BE69F44C127AC66EB8 /* ExerciseView.swift */; };
+		21C5C5B8792F02888435794E /* TierTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD7D8C50AA6389E27E94A4F0 /* TierTheme.swift */; };
 		27B2D5A48D1CC50B40120CF2 /* LearnView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C2AB6089FF08B1DB8F31067 /* LearnView.swift */; };
 		2E867E2D0B9A189C985BA8F6 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2B79437104A244BD0CE2E01 /* RootView.swift */; };
 		4181C8AB65D4F53E7EEC0335 /* SongStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AF520851A581AFA5B1DC015 /* SongStore.swift */; };
@@ -27,6 +29,7 @@
 		8AAD4929277487EF38F53844 /* CelebrationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB1F574D5403960B79A455CA /* CelebrationView.swift */; };
 		8EF3697DDEBFE323DEA7A557 /* SongsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B0E2A0881EE17A352C35F5F /* SongsView.swift */; };
 		93C9C39ACB3ACE337A366B72 /* VoiceFinderApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C8F18105EE0596C464F8FBC /* VoiceFinderApp.swift */; };
+		A13B6598940D51B3E7551405 /* TierBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84A2A9EC56F9E8942DE4A60A /* TierBadge.swift */; };
 		A202DFAC9781AA84C6C411A7 /* VoiceCore in Frameworks */ = {isa = PBXBuildFile; productRef = 95D93AA4EABCB2A6363031D7 /* VoiceCore */; };
 		ADFC39B1D9256F538413474D /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCF3D1F374E46FE68EFAFC3B /* Components.swift */; };
 		AE4B6F414523A6CE6AC9CD9D /* Confetti.swift in Sources */ = {isa = PBXBuildFile; fileRef = 210AC09AA6A3D24C3291349C /* Confetti.swift */; };
@@ -56,14 +59,17 @@
 		7812CAD845A2BC66E5DAC948 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		7B0E2A0881EE17A352C35F5F /* SongsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongsView.swift; sourceTree = "<group>"; };
 		7C7BF61B90C0596DA8EE3A23 /* SongDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongDetailView.swift; sourceTree = "<group>"; };
+		84A2A9EC56F9E8942DE4A60A /* TierBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TierBadge.swift; sourceTree = "<group>"; };
 		8525CD176D4CA2CCCF053907 /* TunerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunerView.swift; sourceTree = "<group>"; };
 		8EA544773FA9AB664FB95559 /* ProfileViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileViews.swift; sourceTree = "<group>"; };
 		9329681F65F9FAD7A94B1D5E /* NoteText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteText.swift; sourceTree = "<group>"; };
+		984454B28107B4124ADE7AEF /* RankViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RankViews.swift; sourceTree = "<group>"; };
 		9AF520851A581AFA5B1DC015 /* SongStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongStore.swift; sourceTree = "<group>"; };
 		A3DF49E2C4A50BF615248878 /* ProgressStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressStore.swift; sourceTree = "<group>"; };
 		B0B3B1BE69F44C127AC66EB8 /* ExerciseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseView.swift; sourceTree = "<group>"; };
 		B555210D0D22779F6A57CBA9 /* LessonPlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonPlayerView.swift; sourceTree = "<group>"; };
 		B79B580E3947E036B5A7FAC0 /* VoiceFinder.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = VoiceFinder.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BD7D8C50AA6389E27E94A4F0 /* TierTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TierTheme.swift; sourceTree = "<group>"; };
 		C0F2390A87FEA08EAC827B5A /* PianoStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PianoStrip.swift; sourceTree = "<group>"; };
 		C1E8CFDDF858FB8A2E702050 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		CB1F574D5403960B79A455CA /* CelebrationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CelebrationView.swift; sourceTree = "<group>"; };
@@ -121,6 +127,7 @@
 				817C07D80BAF361CAD73E56F /* Learn */,
 				7243D413A10E576B167DE23B /* Onboarding */,
 				0A5E0FC7D371435F329258BC /* Profiles */,
+				B12865266CE6708DF25614E2 /* Ranks */,
 				8B4814F51F880910F0C9D40B /* Songs */,
 				FBB236D210D8A3B603F49CE1 /* Voice */,
 			);
@@ -153,6 +160,8 @@
 				C0F2390A87FEA08EAC827B5A /* PianoStrip.swift */,
 				DD264F4300E31E5246577D11 /* PitchGraph.swift */,
 				43FA2620A73344519E1F23C4 /* Theme.swift */,
+				84A2A9EC56F9E8942DE4A60A /* TierBadge.swift */,
+				BD7D8C50AA6389E27E94A4F0 /* TierTheme.swift */,
 			);
 			path = Design;
 			sourceTree = "<group>";
@@ -229,6 +238,14 @@
 				FBD9CB7AA42E695D3622FCEE /* Base.xcconfig */,
 			);
 			path = Config;
+			sourceTree = "<group>";
+		};
+		B12865266CE6708DF25614E2 /* Ranks */ = {
+			isa = PBXGroup;
+			children = (
+				984454B28107B4124ADE7AEF /* RankViews.swift */,
+			);
+			path = Ranks;
 			sourceTree = "<group>";
 		};
 		CC0EA4A76F5BFA7A2B881F0D /* VoiceFinder */ = {
@@ -348,11 +365,14 @@
 				1A453FD159D192E561E05A4A /* PracticeSession.swift in Sources */,
 				E903B7E12581A91AA0975FFB /* ProfileViews.swift in Sources */,
 				C7132D21E619E9C634864F43 /* ProgressStore.swift in Sources */,
+				0B02A89F442B85333C956F82 /* RankViews.swift in Sources */,
 				2E867E2D0B9A189C985BA8F6 /* RootView.swift in Sources */,
 				0842AFF67E0870130AB7074F /* SongDetailView.swift in Sources */,
 				4181C8AB65D4F53E7EEC0335 /* SongStore.swift in Sources */,
 				8EF3697DDEBFE323DEA7A557 /* SongsView.swift in Sources */,
 				E3A9F95364CD1D229D5ED4D1 /* Theme.swift in Sources */,
+				A13B6598940D51B3E7551405 /* TierBadge.swift in Sources */,
+				21C5C5B8792F02888435794E /* TierTheme.swift in Sources */,
 				F0039F3EDE6070B61F7C2C55 /* TunerView.swift in Sources */,
 				63624DA7B9F3AE132C9FFAA7 /* VoiceCardView.swift in Sources */,
 				93C9C39ACB3ACE337A366B72 /* VoiceFinderApp.swift in Sources */,

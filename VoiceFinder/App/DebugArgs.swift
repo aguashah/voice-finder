@@ -2,7 +2,7 @@ import Foundation
 
 #if DEBUG
 /// Debug-only launch arguments for screenshots and UI work:
-/// -demoData · -inMemory · -tabSongs · -tabVoice · -openLesson <id> · -openDiscovery · -fakeVoice
+/// -demoData [-demoXP n] · -inMemory · -tabSongs · -tabVoice · -openLesson <id> · -openDiscovery · -fakeVoice · -openRanks
 enum DebugArgs {
     static func has(_ flag: String) -> Bool { ProcessInfo.processInfo.arguments.contains(flag) }
     static func value(_ flag: String) -> String? {

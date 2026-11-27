@@ -9,7 +9,10 @@ struct RootView: View {
     private var active: UserProfile? { profiles.first(where: \.isActive) ?? profiles.first }
 
     var body: some View {
-        Group {
+        // The accent colours follow the active singer's tier.
+        let tier = active?.themeTier ?? .beginner
+        TierTheme.current = TierTheme.for(tier)
+        return Group {
             if let p = active, !p.name.isEmpty {
                 if p.hasOnboarded {
                     MainTabs().id(p.persistentModelID).transition(.opacity)
@@ -20,11 +23,14 @@ struct RootView: View {
                 NameSetupView(existing: active).transition(.opacity)
             }
         }
+        .id(tier)
+        .tint(.vfBlue)
         .animation(.easeInOut(duration: 0.35), value: stateKey)
         .screenBackground()
         .task {
             _ = ProgressStore.profile(ctx)
             ProgressStore.adoptOrphans(ctx)
+            ProgressStore.syncTheme(ctx)
         }
     }
 

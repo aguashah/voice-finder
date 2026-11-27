@@ -234,3 +234,31 @@ final class SongTests: XCTestCase {
         for g in catalog.genres { XCTAssertFalse(catalog.songs.filter { $0.genre == g.id }.isEmpty, "empty genre \(g.id)") }
     }
 }
+
+final class RankTests: XCTestCase {
+    func testTiersAndDivisions() {
+        XCTAssertEqual(Rank.forXP(0).title, "Beginner I")
+        XCTAssertEqual(Rank.forXP(40).title, "Beginner II")
+        XCTAssertEqual(Rank.forXP(99).title, "Beginner III")
+        XCTAssertEqual(Rank.forXP(100).title, "Rising Voice I")
+        XCTAssertEqual(Rank.forXP(2799).tier, .virtuoso)
+        let top = Rank.forXP(9999)
+        XCTAssertEqual(top.title, "Vocal Legend")
+        XCTAssertNil(top.xpToNext)
+        XCTAssertEqual(top.progress, 1)
+    }
+
+    func testProgressAndOrdering() {
+        let r = Rank.forXP(50) // Beginner: 0–100, divisions every 33.3 XP
+        XCTAssertEqual(r.division, 2)
+        XCTAssertGreaterThan(r.progress, 0.4)
+        XCTAssertLessThan(r.progress, 0.6)
+        XCTAssertEqual(r.xpToNext, 17)
+        var last = 0
+        for xp in stride(from: 0, through: 3000, by: 7) {
+            let l = Rank.forXP(xp).level
+            XCTAssertGreaterThanOrEqual(l, last); last = l
+        }
+        XCTAssertEqual(Rank.forXP(-5).title, "Beginner I")
+    }
+}

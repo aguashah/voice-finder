@@ -168,7 +168,7 @@ struct ProfilesSheet: View {
 
     private func subtitle(_ p: UserProfile) -> String {
         let voice = p.latestVoice?.voiceType.displayName ?? "No voice test yet"
-        return "\(voice) · \(p.xp) XP"
+        return "\(p.rank.title) · \(voice)"
     }
 
     private func add() {

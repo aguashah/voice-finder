@@ -55,6 +55,7 @@ struct LessonPlayerView: View {
         .onDisappear {
             PitchEngine.shared.cancelReference()
             PitchEngine.shared.stop()
+            ProgressStore.syncTheme(ctx) // new tier colours apply once you're back on the path
         }
         .confirmationDialog("Quit this lesson? Progress in it will be lost.", isPresented: $confirmQuit, titleVisibility: .visible) {
             Button("Quit", role: .destructive) { dismiss() }

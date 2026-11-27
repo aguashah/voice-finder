@@ -15,6 +15,9 @@ final class UserProfile {
     var bestStreak: Int = 0
     var lastPracticeDay: Date?
     var lessonsCompleted: Int = 0
+    /// Tier whose colours the app currently wears. Catches up with `rank` once a lesson closes,
+    /// so a promotion never yanks the screen away mid-celebration.
+    var themeTierRaw: Int = 0
 
     @Relationship(deleteRule: .cascade, inverse: \VoiceResult.owner) var voiceResults: [VoiceResult]? = []
     @Relationship(deleteRule: .cascade, inverse: \LessonRecord.owner) var lessonRecords: [LessonRecord]? = []
@@ -27,6 +30,8 @@ final class UserProfile {
     var records: [LessonRecord] { lessonRecords ?? [] }
     var skills: [SkillStat] { skillStats ?? [] }
     var passedLessons: Set<String> { Set(records.filter(\.passed).map(\.lessonID)) }
+    var rank: Rank { Rank.forXP(xp) }
+    var themeTier: Tier { Tier(rawValue: themeTierRaw) ?? .beginner }
     var initial: String { name.trimmingCharacters(in: .whitespaces).first.map { String($0).uppercased() } ?? "?" }
 
     var currentStreak: Int { Streak.current(streak: streak, lastDay: lastPracticeDay, now: .now) }

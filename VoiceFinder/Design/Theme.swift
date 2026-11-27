@@ -18,10 +18,11 @@ extension Color {
     static let vfStroke = Color(hex: 0x262B32)
     static let vfLipGrey = Color(hex: 0x0A0C0E)
 
-    static let vfBlue = Color(hex: 0x2F80FF)
-    static let vfBlueDark = Color(hex: 0x1A56C4)
-    static let vfBlueLight = Color(hex: 0x8BBBFF)
-    static let vfBlueDeep = Color(hex: 0x0B1E3D)
+    // The accent family follows the singer's tier (see TierTheme). Beginner is the original blue.
+    static var vfBlue: Color { TierTheme.current.primary }
+    static var vfBlueDark: Color { TierTheme.current.dark }
+    static var vfBlueLight: Color { TierTheme.current.light }
+    static var vfBlueDeep: Color { TierTheme.current.deep }
 
     static let vfGold = Color(hex: 0xFFC53D)
     static let vfGoldDark = Color(hex: 0xC48A00)

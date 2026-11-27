@@ -149,7 +149,8 @@ public enum ExerciseFactory {
             let n = pos(f)
             return Exercise(id: id, kind: .holdNote, title: "Hold \(Pitch.name(Int(n)))",
                             instruction: "Sing the note and keep it as flat as a ruler.",
-                            steps: [ExerciseStep(n, easy ? 3 : 4 + Double(v % 3))])
+                            // Variants 5+ are the long stamina holds (7–9 s before the hold factor).
+                            steps: [ExerciseStep(n, easy ? 3 : (v >= 5 ? 7 + Double(min(v - 5, 2)) : 4 + Double(v % 3)))])
         case .slide:
             let pairs: [(Double, Double)] = [(0.3, 0.7), (0.7, 0.3), (0.15, 0.85), (0.3, 0.8)]
             let (a, b) = pairs[v % pairs.count]
@@ -160,7 +161,8 @@ public enum ExerciseFactory {
                             steps: steps)
         case .interval:
             let intervals: [(Double, String)] = [(2, "Major 2nd"), (4, "Major 3rd"), (5, "Perfect 4th"),
-                                                 (7, "Perfect 5th"), (3, "Minor 3rd"), (9, "Major 6th"), (12, "Octave")]
+                                                 (7, "Perfect 5th"), (3, "Minor 3rd"), (9, "Major 6th"), (12, "Octave"),
+                                                 (8, "Minor 6th"), (10, "Minor 7th"), (11, "Major 7th")]
             let (iv, name) = intervals[v % intervals.count]
             let r = root(for: iv, preferred: easy ? 0.4 : 0.35)
             var steps = [ExerciseStep(r, 1.2 * slow), ExerciseStep(r + iv, 1.4 * slow)]
@@ -173,23 +175,31 @@ public enum ExerciseFactory {
             let up: [Double] = minor ? [0, 2, 3, 5, 7] : [0, 2, 4, 5, 7]
             let r = root(for: 7, preferred: 0.3)
             let offsets = v >= 2 ? up + up.reversed().dropFirst() : up
-            return Exercise(id: id, kind: .fiveNoteScale, title: minor ? "Minor 5-note scale" : "Major 5-note scale",
-                            instruction: "Step up one note at a time\(v >= 2 ? ", then back down" : "").",
-                            steps: seq(offsets, from: r, each: 0.65))
+            let fast = v >= 4
+            return Exercise(id: id, kind: .fiveNoteScale,
+                            title: (fast ? "Quick " : "") + (minor ? "minor 5-note scale" : "major 5-note scale").capitalizedFirst(unless: fast),
+                            instruction: fast ? "Light and quick: up five notes and back. Don't push."
+                                              : "Step up one note at a time\(v >= 2 ? ", then back down" : "").",
+                            steps: seq(offsets, from: r, each: fast ? 0.42 : 0.65))
         case .fullScale:
             let major: [Double] = [0, 2, 4, 5, 7, 9, 11, 12]
             let minor: [Double] = [0, 2, 3, 5, 7, 8, 10, 12]
             let base = v % 3 == 2 ? minor : major
             let offsets = v % 3 == 0 ? base : base + base.reversed().dropFirst()
             let r = root(for: 12, preferred: 0.0)
-            return Exercise(id: id, kind: .fullScale, title: v % 3 == 2 ? "Minor scale" : "Major scale",
-                            instruction: "Do-re-mi all the way up\(v % 3 == 0 ? "" : " and back down").",
-                            steps: seq(offsets, from: r, each: 0.55))
+            let fast = v >= 3
+            return Exercise(id: id, kind: .fullScale,
+                            title: (fast ? "Fast " : "") + (v % 3 == 2 ? "minor scale" : "major scale").capitalizedFirst(unless: fast),
+                            instruction: fast ? "A quick run\(v % 3 == 0 ? " up the octave" : " up and back down"). Keep every note clean."
+                                              : "Do-re-mi all the way up\(v % 3 == 0 ? "" : " and back down").",
+                            steps: seq(offsets, from: r, each: fast ? 0.38 : 0.55))
         case .arpeggio:
             let shapes: [([Double], String)] = [([0, 4, 7, 12, 7, 4, 0], "Major arpeggio"),
                                                 ([0, 3, 7, 12, 7, 3, 0], "Minor arpeggio"),
                                                 ([0, 4, 7, 4, 0], "Short arpeggio"),
-                                                ([0, 7, 4, 12, 7, 0], "Jumping arpeggio")]
+                                                ([0, 7, 4, 12, 7, 0], "Jumping arpeggio"),
+                                                ([0, 3, 7, 10, 12, 10, 7, 3, 0], "Minor 7th arpeggio"),
+                                                ([0, 4, 7, 11, 12, 11, 7, 4, 0], "Major 7th arpeggio")]
             let (s, name) = shapes[v % shapes.count]
             let r = root(for: s.max() ?? 12, preferred: 0.0)
             return Exercise(id: id, kind: .arpeggio, title: name,
@@ -203,6 +213,11 @@ public enum ExerciseFactory {
                 ([7, 5, 4, 5, 2, 4, 0], [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.2], "Falling leaf"),
                 ([0, 5, 4, 2, 4, 0, -1, 0], [0.5, 0.75, 0.25, 0.5, 0.5, 0.5, 0.5, 1], "Turnaround"),
                 ([0, 7, 5, 4, 5, 2, 0], [0.75, 0.75, 0.5, 0.5, 0.5, 0.5, 1.2], "Big leap"),
+                ([0, 2, 4, 5, 7, 5, 4, 2, 0], [0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 1.2], "Climb and rest"),
+                ([0, 4, 2, 5, 4, 7, 5, 2, 0], [0.5, 0.5, 0.5, 0.5, 0.5, 0.75, 0.25, 0.5, 1.2], "Skipping stones"),
+                ([0, 3, 5, 7, 5, 3, 2, 0], [0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 1.2], "Minor mood"),
+                ([7, 7, 5, 4, 5, 4, 2, 0], [0.5, 0.5, 0.5, 0.5, 0.75, 0.25, 0.5, 1.2], "Echo hill"),
+                ([0, 2, 4, 7, 9, 7, 4, 2, 4, 0], [0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 1.4], "The long road"),
             ]
             let (notes, beats, name) = tunes[v % tunes.count]
             let r = root(for: notes.max() ?? 7, preferred: 0.25)
@@ -237,5 +252,12 @@ public enum ExerciseFactory {
                                         ExerciseStep(bottom, 0.8), ExerciseStep(bottom, 2.2, glideTo: c)])
             }
         }
+    }
+}
+
+private extension String {
+    /// "minor scale" → "Minor scale", unless it follows a prefix like "Fast ".
+    func capitalizedFirst(unless prefixed: Bool) -> String {
+        prefixed ? self : prefix(1).uppercased() + dropFirst()
     }
 }

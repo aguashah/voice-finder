@@ -22,7 +22,7 @@ A native iPhone app that measures your voice through the microphone, tells you w
 | | Feature | Details |
 |:-:|:--|:--|
 | 🎙️ | **Voice discovery** | Speaking pitch → an easy hummed note → slide to your lowest → slide to your highest. Out comes your range (e.g. `G2–F♯4`), your comfortable zone (tessitura), and an estimated voice type. Retake any time; history is kept. |
-| 🛤️ | **Lesson path** | 8 units, 48 lessons (6 per unit, each with a one-line goal), 10 exercise types. Three gentle starter units (any note → echo one note → tiny steps) come first, then match/hold, intervals, scales, arpeggios, melodies and a range builder. Every target is placed inside your own range. |
+| 🛤️ | **Lesson path** | 12 units, 72 lessons (6 per unit, each with a one-line goal), 10 exercise types. Three gentle starter units (any note → echo one note → tiny steps) come first, then match/hold, intervals, scales, arpeggios, melodies, a range builder, longer melodies, fast agility runs, big intervals and stamina holds. Every target is placed inside your own range. |
 | 📈 | **Live feedback** | Target bars vs your live pitch line, cents sharp/flat, a 0–100 score per exercise (plus a stability score on held notes). |
 | 🔥 | **Game loop** | XP, daily streak, pass threshold to unlock the next lesson, checkpoints, a "practice weak spots" review built from your lowest-scoring skills, confetti and haptics. No energy or lives: you can always keep practising, with a friendly break nudge after a few lessons in a row. |
 | 🏆 | **Ranks** | 8 tiers from Beginner to Vocal Legend (3 divisions each), earned with XP. Each tier recolours the whole app, and the badges get flashier as you climb: wings, rays, a shine sweep, and an animated aurora ring at the top. |
@@ -48,7 +48,7 @@ VoiceFinder/            the app (SwiftUI)
   Features/             Onboarding · Discovery · Learn · Songs · Voice
   Data/                 SwiftData models, progress + song stores
   Resources/songs.json  curated song dataset
-Packages/VoiceCore/     pure logic + 43 unit tests
+Packages/VoiceCore/     pure logic + 44 unit tests
 ```
 
 ## Run it
@@ -74,7 +74,7 @@ Pick an iPhone simulator and press ▶︎. The simulator uses your Mac's microph
 
 ## Status
 
-**v0.4, working prototype, running on my iPhone.** v0.4: ranks with tier themes. v0.3: 1,000+ songs and fairer song scores, 48 lessons with goals, longer holds, steadier cents meter. v0.2 after the first real-voice test: easier starter units, fairer scoring (a slow start or singing an octave away no longer counts against you), faster pitch tracking, named profiles and tidier note names. Builds clean with 0 warnings and all 43 tests pass. Next: verify the song ranges, keep tuning scoring on real voices, more units.
+**v0.5, working prototype, running on my iPhone.** v0.5: 4 new advanced units (72 lessons). v0.4: ranks with tier themes. v0.3: 1,000+ songs and fairer song scores, 48 lessons with goals, longer holds, steadier cents meter. v0.2 after the first real-voice test: easier starter units, fairer scoring (a slow start or singing an octave away no longer counts against you), faster pitch tracking, named profiles and tidier note names. Builds clean with 0 warnings and all 44 tests pass. Next: verify the song ranges, keep tuning scoring on real voices, more units.
 
 ---
 

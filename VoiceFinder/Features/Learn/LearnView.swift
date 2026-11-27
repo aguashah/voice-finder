@@ -149,7 +149,8 @@ struct LearnView: View {
 
     private func unitSymbol(_ id: Int) -> String {
         ["waveform", "ear.fill", "stairs", "music.note", "arrow.up.and.down", "chart.bar.fill",
-         "music.quarternote.3", "arrow.up.and.down.circle.fill"][(id - 1) % 8]
+         "music.quarternote.3", "arrow.up.and.down.circle.fill", "music.note.list", "hare.fill",
+         "arrow.up.forward", "lungs.fill"][(id - 1) % 12]
     }
 }
 

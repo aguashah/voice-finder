@@ -86,6 +86,22 @@ final class ExerciseTests: XCTestCase {
             XCTAssertTrue(u.lessons.allSatisfy { !$0.goal.isEmpty })
         }
         XCTAssertEqual(Curriculum.unit(of: "u1l5")?.id, 4)
+        XCTAssertEqual(Curriculum.units.count, 12)
+        XCTAssertEqual(Curriculum.allLessons.count, 72)
+    }
+
+    func testNewVariantsAreDistinct() {
+        let p = profiles[0]
+        let fast = ExerciseFactory.make(.init(.fullScale, 3), profile: p)
+        let slow = ExerciseFactory.make(.init(.fullScale, 0), profile: p)
+        XCTAssertLessThan(fast.totalDuration, slow.totalDuration)
+        XCTAssertTrue(fast.title.hasPrefix("Fast"))
+        XCTAssertEqual(ExerciseFactory.make(.init(.interval, 9), profile: p).title, "Major 7th")
+        XCTAssertGreaterThan(ExerciseFactory.make(.init(.holdNote, 7), profile: p).totalDuration, 10)
+        XCTAssertEqual(ExerciseFactory.make(.init(.melody, 9), profile: p).title, "The long road")
+        // Old variants keep their meaning (progress and reviews rely on it).
+        XCTAssertEqual(ExerciseFactory.make(.init(.interval, 6), profile: p).title, "Octave")
+        XCTAssertEqual(ExerciseFactory.make(.init(.fiveNoteScale, 1), profile: p).title, "Minor 5-note scale")
     }
 
     func testHoldsAreLonger() {

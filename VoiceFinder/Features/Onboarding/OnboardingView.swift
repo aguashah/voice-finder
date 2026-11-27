@@ -61,13 +61,20 @@ struct OnboardingView: View {
         }
         .screenBackground()
         .fullScreenCover(isPresented: $showDiscovery) {
+            // hasOnboarded flips only after the cover closes, so the result card isn't torn down mid-celebration.
             DiscoveryFlowView(onFinish: { _ in
-                showDiscovery = false
+                finishOnboarding()
             }, onSkip: {
-                ProgressStore.profile(ctx).hasOnboarded = true
-                try? ctx.save()
-                showDiscovery = false
+                finishOnboarding()
             })
+        }
+    }
+
+    private func finishOnboarding() {
+        showDiscovery = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            ProgressStore.profile(ctx).hasOnboarded = true
+            try? ctx.save()
         }
     }
 

@@ -32,7 +32,6 @@ enum ProgressStore {
     static func saveVoice(_ p: VoiceProfile, _ ctx: ModelContext) -> VoiceResult {
         let r = VoiceResult(profile: p, estimate: VoiceAnalysis.estimateType(p))
         ctx.insert(r)
-        profile(ctx).hasOnboarded = true
         try? ctx.save()
         return r
     }

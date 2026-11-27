@@ -1,0 +1,79 @@
+import Foundation
+import SwiftData
+import VoiceCore
+
+@Model
+final class UserProfile {
+    var createdAt: Date = Date()
+    var hasOnboarded: Bool = false
+    var xp: Int = 0
+    var streak: Int = 0
+    var bestStreak: Int = 0
+    var lastPracticeDay: Date?
+    var lessonsCompleted: Int = 0
+
+    init() {}
+
+    var currentStreak: Int { Streak.current(streak: streak, lastDay: lastPracticeDay, now: .now) }
+    var practisedToday: Bool { lastPracticeDay.map { Calendar.current.isDateInToday($0) } ?? false }
+}
+
+@Model
+final class VoiceResult {
+    var date: Date = Date()
+    var lowest: Int = 48
+    var highest: Int = 67
+    var tessituraLow: Int = 52
+    var tessituraHigh: Int = 62
+    var speakingHz: Double?
+    var comfortable: Int?
+    var voiceTypeRaw: String = VoiceType.baritone.rawValue
+    var runnerUpRaw: String = VoiceType.tenor.rawValue
+    var confidenceRaw: String = "leaning"
+
+    init(profile p: VoiceProfile, estimate e: VoiceTypeEstimate, date: Date = .now) {
+        self.date = date
+        lowest = p.lowest; highest = p.highest
+        tessituraLow = p.tessituraLow; tessituraHigh = p.tessituraHigh
+        speakingHz = p.speakingHz; comfortable = p.comfortable
+        voiceTypeRaw = e.type.rawValue
+        runnerUpRaw = e.runnerUp.rawValue
+        confidenceRaw = e.confidence.rawValue
+    }
+
+    var profile: VoiceProfile {
+        VoiceProfile(lowest: lowest, highest: highest, tessituraLow: tessituraLow, tessituraHigh: tessituraHigh,
+                     speakingHz: speakingHz, comfortable: comfortable)
+    }
+    var voiceType: VoiceType { VoiceType(rawValue: voiceTypeRaw) ?? .baritone }
+    var runnerUp: VoiceType { VoiceType(rawValue: runnerUpRaw) ?? .tenor }
+    var isLikely: Bool { confidenceRaw == "likely" }
+}
+
+@Model
+final class LessonRecord {
+    @Attribute(.unique) var lessonID: String
+    var bestScore: Int = 0
+    var lastScore: Int = 0
+    var passed: Bool = false
+    var attempts: Int = 0
+    var lastPlayed: Date = Date()
+
+    init(lessonID: String) { self.lessonID = lessonID }
+}
+
+/// Running average per exercise kind; the weakest kinds feed review lessons.
+@Model
+final class SkillStat {
+    @Attribute(.unique) var kindRaw: String
+    var average: Double = 0
+    var count: Int = 0
+
+    init(kind: ExerciseKind) { kindRaw = kind.rawValue }
+
+    var kind: ExerciseKind? { ExerciseKind(rawValue: kindRaw) }
+}
+
+enum ModelSchema {
+    static let all: [any PersistentModel.Type] = [UserProfile.self, VoiceResult.self, LessonRecord.self, SkillStat.self]
+}

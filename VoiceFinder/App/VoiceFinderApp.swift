@@ -1,0 +1,55 @@
+import SwiftData
+import SwiftUI
+
+@main
+struct VoiceFinderApp: App {
+    let container: ModelContainer
+
+    init() {
+        let schema = Schema(ModelSchema.all)
+        let inMemory = ProcessInfo.processInfo.arguments.contains("-inMemory")
+        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
+        do {
+            container = try ModelContainer(for: schema, configurations: config)
+        } catch {
+            fatalError("Could not open the database: \(error)")
+        }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-demoData") {
+            MainActor.assumeIsolated { ProgressStore.seedDemo(container.mainContext) }
+        }
+        #endif
+        Self.styleSystemBars()
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .preferredColorScheme(.dark)
+                .tint(.vfBlue)
+        }
+        .modelContainer(container)
+    }
+
+    private static func styleSystemBars() {
+        let tab = UITabBarAppearance()
+        tab.configureWithOpaqueBackground()
+        tab.backgroundColor = .black
+        tab.shadowColor = UIColor(white: 1, alpha: 0.08)
+        let item = UITabBarItemAppearance()
+        item.normal.iconColor = UIColor(white: 0.45, alpha: 1)
+        item.normal.titleTextAttributes = [.foregroundColor: UIColor(white: 0.45, alpha: 1)]
+        tab.stackedLayoutAppearance = item
+        UITabBar.appearance().standardAppearance = tab
+        UITabBar.appearance().scrollEdgeAppearance = tab
+
+        let nav = UINavigationBarAppearance()
+        nav.configureWithOpaqueBackground()
+        nav.backgroundColor = .black
+        nav.shadowColor = .clear
+        let rounded = UIFont.systemFont(ofSize: 17, weight: .bold).fontDescriptor.withDesign(.rounded)!
+        nav.titleTextAttributes = [.foregroundColor: UIColor.white, .font: UIFont(descriptor: rounded, size: 17)]
+        UINavigationBar.appearance().standardAppearance = nav
+        UINavigationBar.appearance().scrollEdgeAppearance = nav
+    }
+}

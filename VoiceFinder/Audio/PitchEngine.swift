@@ -156,8 +156,8 @@ final class PitchEngine {
 final class AnalysisPipeline: @unchecked Sendable {
     private let queue = DispatchQueue(label: "voicefinder.pitch", qos: .userInteractive)
     private var detector: YINDetector?
-    // Runs at ~94 frames/s (hop 512 @ 48 kHz), so 5-frame median ≈ 27 ms and jumps confirm in ~21 ms.
-    private let smoother = PitchSmoother(maxDropoutFrames: 6)
+    // Runs at ~94 frames/s (hop 512 @ 48 kHz); the smoother's defaults are tuned for that rate.
+    private let smoother = PitchSmoother()
     private var window: [Float] = []
     private var sinceLast = 0
     private let windowSize = 2048

@@ -61,7 +61,7 @@ struct ExerciseView: View {
                 Text(centsText(p)).font(.vf(14, .bold)).foregroundStyle(Color.vfTextDim).monospacedDigit()
             }
             .frame(width: 110, alignment: .leading)
-            CentsMeter(cents: centsFromTarget(p))
+            CentsMeter(cents: centsFromTarget(p), onTarget: exercise.tolerance.full)
         }
         .frame(height: 70)
     }
@@ -99,7 +99,7 @@ struct ExerciseView: View {
     private func centsText(_ p: SmoothedPitch?) -> String {
         guard let c = centsFromTarget(p) else { return p.map { "\(Int($0.frequency.rounded())) Hz" } ?? " " }
         let v = Int(c.rounded())
-        if abs(v) <= 15 { return "On target" }
+        if Double(abs(v)) <= exercise.tolerance.full { return "On target" }
         return v > 0 ? "\(v)¢ sharp" : "\(-v)¢ flat"
     }
 

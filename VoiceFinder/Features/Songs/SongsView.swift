@@ -13,7 +13,7 @@ struct SongsView: View {
     var body: some View {
         let catalog = SongStore.catalog
         let fits = SongMatcher.ranked(catalog.songs, for: profile, genre: genre)
-        let shown = genre == nil ? Array(fits.prefix(15)) : fits
+        let shown = genre == nil ? Array(fits.prefix(30)) : fits
 
         NavigationStack {
             ScrollView {

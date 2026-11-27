@@ -14,6 +14,7 @@ struct LessonPlayerView: View {
     @State private var confirmQuit = false
     @State private var exercises: [Exercise] = []
     @State private var suggestBreak = false
+    @State private var started = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -29,7 +30,9 @@ struct LessonPlayerView: View {
                 }
                 .padding(.horizontal, Metrics.gutter).padding(.vertical, 10)
 
-                if index < exercises.count {
+                if !started {
+                    intro.transition(.opacity)
+                } else if index < exercises.count {
                     ExerciseView(exercise: exercises[index], number: index + 1, of: exercises.count) { score in
                         results.append((exercises[index].kind, score))
                         if index + 1 < exercises.count {
@@ -59,6 +62,47 @@ struct LessonPlayerView: View {
         }
     }
 
+    /// Small "what this lesson is for" card before the first exercise.
+    private var intro: some View {
+        let unit = Curriculum.unit(of: lesson.id)
+        let minutes = max(1, Int((exercises.reduce(0) { $0 + $1.totalDuration * 2 + 4 } / 60).rounded()))
+        return VStack(alignment: .leading, spacing: 18) {
+            Spacer()
+            if let unit {
+                Text("Unit \(unit.id) · \(unit.title)").font(.vf(14, .heavy)).textCase(.uppercase).tracking(1)
+                    .foregroundStyle(Color.vfBlueLight)
+            }
+            Text(lesson.title).font(.vf(34, .heavy)).foregroundStyle(.white)
+            Card(fill: .vfBlueDeep) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Label("Goal", systemImage: "scope").font(.vf(13, .heavy)).textCase(.uppercase).tracking(1)
+                        .foregroundStyle(Color.vfGold)
+                    Text(lesson.goal).font(.vf(18, .bold)).foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            HStack(spacing: 10) {
+                Pill(text: "\(exercises.count) exercises", icon: "list.bullet")
+                Pill(text: "~\(minutes) min", icon: "clock")
+                Pill(text: "Pass \(lesson.passThreshold)+", icon: "flag.checkered", color: .vfGold)
+            }
+            if lesson.level == .starter {
+                Text("Starter lesson: close counts, and an octave up or down is fine.")
+                    .font(.vf(14, .semibold)).foregroundStyle(Color.vfTextDim)
+            }
+            Spacer()
+            Spacer()
+            Button("Start") {
+                Haptics.tap()
+                withAnimation(.easeInOut(duration: 0.25)) { started = true }
+            }
+            .buttonStyle(.chunky)
+        }
+        .padding(.horizontal, Metrics.gutter)
+        .padding(.bottom, 12)
+    }
+
     private func finish() {
         outcome = ProgressStore.record(lesson: lesson, results: results, ctx)
         suggestBreak = PracticeSession.shared.lessonFinished()
@@ -66,6 +110,7 @@ struct LessonPlayerView: View {
     }
 
     private func restart() {
+        started = true
         outcome = nil
         results = []
         index = 0

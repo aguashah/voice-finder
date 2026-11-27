@@ -79,6 +79,20 @@ final class ExerciseTests: XCTestCase {
         }
     }
 
+    func testEveryUnitHasSixLessonsWithGoals() {
+        for u in Curriculum.units {
+            XCTAssertEqual(u.lessons.count, 6, "unit \(u.id)")
+            XCTAssertTrue(u.lessons.last?.isCheckpoint ?? false)
+            XCTAssertTrue(u.lessons.allSatisfy { !$0.goal.isEmpty })
+        }
+        XCTAssertEqual(Curriculum.unit(of: "u1l5")?.id, 4)
+    }
+
+    func testHoldsAreLonger() {
+        let e = ExerciseFactory.make(.init(.matchNote, 0), profile: profiles[0])
+        XCTAssertEqual(e.totalDuration, 2.5 * ExerciseFactory.holdFactor, accuracy: 1e-9)
+    }
+
     func testReviewLesson() {
         let l = Curriculum.review(weakest: [.slide, .interval], seed: 1)
         XCTAssertEqual(l.items.count, 4)
@@ -192,6 +206,13 @@ final class SongTests: XCTestCase {
         XCTAssertLessThan(f.transpose, 0)
         XCTAssertTrue(f.reason.contains("down"))
         XCTAssertGreaterThan(f.score, SongMatcher.fit(song("E3", "E4"), to: p, allowTranspose: false).score)
+    }
+
+    func testTypicalSongSpanStillScoresHigh() {
+        // A 17-semitone melody can't sit inside a 12-semitone comfort zone, but it's a great fit if it's in range.
+        let f = SongMatcher.fit(song("A2", "D4"), to: p)
+        XCTAssertGreaterThanOrEqual(f.score, 95)
+        XCTAssertEqual(f.semitonesOutsideRange, 0)
     }
 
     func testRankingPrefersFits() {

@@ -19,7 +19,7 @@ struct TunerView: View {
                     .font(.vf(20, .bold)).foregroundStyle(Color.vfTextDim).monospacedDigit()
             }
             VStack(spacing: 8) {
-                CentsMeter(cents: p?.cents)
+                CentsMeter(cents: p?.cents, onTarget: 10, span: 50)
                 HStack {
                     Text("♭ flat").font(.vf(12, .bold)).foregroundStyle(Color.vfTextFaint)
                     Spacer()

@@ -12,8 +12,10 @@ public struct SmoothedPitch: Sendable, Equatable {
 
 /// Turns raw per-frame estimates into a stable pitch line:
 /// - median filter in the semitone domain,
-/// - single-frame glitches and octave jumps are ignored unless they persist,
+/// - glitches and octave/fifth jumps (typical detector errors) are ignored unless they persist,
 /// - short dropouts are bridged; longer silence returns nil.
+/// Defaults assume ~94 frames/s (hop 512 @ 48 kHz): a normal jump must last ~43 ms,
+/// an octave or fifth jump ~85 ms, before the line follows it.
 public final class PitchSmoother {
     public var minConfidence: Double
     public var medianLength: Int
@@ -26,8 +28,8 @@ public final class PitchSmoother {
     private var pending: [Double] = []
     private var last: SmoothedPitch?
 
-    public init(minConfidence: Double = 0.5, medianLength: Int = 5, maxDropoutFrames: Int = 3,
-                jumpConfirmFrames: Int = 2, octaveConfirmFrames: Int = 4) {
+    public init(minConfidence: Double = 0.55, medianLength: Int = 7, maxDropoutFrames: Int = 12,
+                jumpConfirmFrames: Int = 4, octaveConfirmFrames: Int = 8) {
         self.minConfidence = minConfidence
         self.medianLength = medianLength
         self.maxDropoutFrames = maxDropoutFrames
@@ -50,7 +52,8 @@ public final class PitchSmoother {
 
         if let ref = Self.median(history) {
             let delta = m - ref
-            let octaveish = abs(abs(delta) - 12) < 1.0 || abs(abs(delta) - 24) < 1.0
+            // Octaves (×2, ×4) and fifths (×1.5, ×3) are what pitch detectors get wrong, so make them prove themselves.
+            let octaveish = [7.0, 12, 19, 24].contains { abs(abs(delta) - $0) < 1.0 }
             if abs(delta) > 1.5 {
                 // A jump: wait until it persists before following it.
                 if let p = pending.last, abs(p - m) > 1.0 { pending.removeAll() }

@@ -77,25 +77,37 @@ struct PitchGraph: View {
     }
 }
 
-/// Cents needle: -50 ... +50.
+/// Cents needle from -100 (a semitone flat) to +100 (a semitone sharp).
+/// The blue zone is the full-credit window, so "in the zone" means full points.
 struct CentsMeter: View {
     let cents: Double?
+    var onTarget: Double = 20
+    var span = 100.0
+
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width
             ZStack {
                 Capsule().fill(Color.vfCardRaised).frame(height: 10)
-                Capsule().fill(Color.vfBlue.opacity(0.35)).frame(width: w * 0.3, height: 10)
+                Capsule().fill(Color.vfBlue.opacity(0.35)).frame(width: w * onTarget / span, height: 10)
                 Rectangle().fill(Color.vfBlueLight).frame(width: 2, height: 22)
                 if let c = cents {
-                    Circle().fill(abs(c) < 15 ? Color.vfBlue : (abs(c) < 30 ? Color.vfGold : Color.vfOrange))
+                    let a = abs(c)
+                    Circle().fill(a <= onTarget ? Color.vfBlue : (a < 50 ? Color.vfGold : Color.vfOrange))
                         .frame(width: 22, height: 22)
                         .overlay(Circle().strokeBorder(.white, lineWidth: 3))
-                        .offset(x: CGFloat(max(-50, min(50, c)) / 50) * (w / 2 - 11))
-                        .animation(.spring(response: 0.1, dampingFraction: 0.9), value: c)
+                        .offset(x: CGFloat(max(-span, min(span, c)) / span) * (w / 2 - 11))
+                        .animation(.spring(response: 0.12, dampingFraction: 0.9), value: c)
                 }
             }
             .frame(maxHeight: .infinity)
+            .overlay(alignment: .bottom) {
+                HStack {
+                    Text("flat"); Spacer(); Text("sharp")
+                }
+                .font(.vf(10, .bold)).foregroundStyle(Color.vfTextFaint)
+                .offset(y: 12)
+            }
         }
         .frame(height: 26)
     }

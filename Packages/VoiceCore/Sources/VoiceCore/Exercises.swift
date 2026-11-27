@@ -77,7 +77,7 @@ public struct Exercise: Identifiable, Equatable, Sendable {
     public let kind: ExerciseKind
     public let title: String
     public let instruction: String
-    public let steps: [ExerciseStep]
+    public internal(set) var steps: [ExerciseStep]
     public var level: Level = .standard
     public var tolerance: Tolerance { level.tolerance }
 
@@ -98,9 +98,13 @@ public struct ExerciseRef: Equatable, Sendable {
 
 /// Builds concrete exercises from a recipe, placed inside *this* user's tessitura.
 public enum ExerciseFactory {
+    /// Every note is held this much longer than the base recipe: more time to find and settle the note.
+    public static let holdFactor = 1.25
+
     public static func make(_ ref: ExerciseRef, profile p: VoiceProfile, level: Level = .standard) -> Exercise {
         var e = build(ref, profile: p, level: level)
         e.level = level
+        e.steps = e.steps.map { ExerciseStep($0.midi, $0.duration * holdFactor, glideTo: $0.glideTo) }
         return e
     }
 

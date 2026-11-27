@@ -75,13 +75,19 @@ public struct SongFit: Identifiable, Hashable, Sendable {
 
 public enum SongMatcher {
     public static let maxTranspose = 5
+    /// A song's lowest/highest notes are brief peaks, so they may go this far past the comfortable zone for free.
+    public static let peakAllowance = 2
 
     public static func fit(_ song: Song, to p: VoiceProfile, allowTranspose: Bool = true) -> SongFit {
+        // Free zone: comfortable zone plus a little room for peaks, never past the real range.
+        let zoneLo = max(p.lowest, p.tessituraLow - peakAllowance)
+        let zoneHi = min(p.highest, p.tessituraHigh + peakAllowance)
         func evaluate(_ t: Int) -> (cost: Double, tess: Int, range: Int) {
             let lo = song.lowMidi + t, hi = song.highMidi + t
             let tess = max(0, p.tessituraLow - lo) + max(0, hi - p.tessituraHigh)
+            let zone = max(0, zoneLo - lo) + max(0, hi - zoneHi)
             let range = max(0, p.lowest - lo) + max(0, hi - p.highest)
-            return (Double(tess) + Double(range) * 4 + Double(abs(t)) * 0.35, tess, range)
+            return (Double(zone) + Double(range) * 3 + Double(abs(t)) * 0.2, tess, range)
         }
         let candidates = allowTranspose ? Array(-maxTranspose...maxTranspose) : [0]
         let best = candidates.min { a, b in
@@ -89,12 +95,14 @@ public enum SongMatcher {
             return ea == eb ? abs(a) < abs(b) : ea < eb
         } ?? 0
         let e = evaluate(best)
-        let score = max(0, min(100, Int((100 - e.cost * 7).rounded())))
+        let score = max(0, min(100, Int((100 - e.cost * 5).rounded())))
 
         let lo = song.lowMidi + best, hi = song.highMidi + best
         var reason: String
         if e.tess == 0 {
             reason = "The whole melody (\(Pitch.rangeName(lo, hi))) sits in your comfortable zone."
+        } else if e.range == 0 && e.tess <= peakAllowance * 2 {
+            reason = "Sits in your comfortable zone; only the highest/lowest moments reach a little past it."
         } else if e.range == 0 {
             let above = max(0, hi - p.tessituraHigh), below = max(0, p.tessituraLow - lo)
             var parts: [String] = []

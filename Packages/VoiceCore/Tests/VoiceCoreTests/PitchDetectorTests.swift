@@ -91,29 +91,37 @@ final class PitchDetectorTests: XCTestCase {
 final class PitchSmootherTests: XCTestCase {
     func est(_ hz: Double, _ c: Double = 0.95) -> PitchEstimate { PitchEstimate(frequency: hz, confidence: c, rmsDB: -20) }
 
-    func testSingleOctaveGlitchIsIgnored() throws {
+    func testOctaveGlitchIsIgnored() throws {
+        // A glitch spans several frames at 94 frames/s (one bad window overlaps 4 hops).
         let s = PitchSmoother()
-        for _ in 0..<5 { _ = s.process(est(220)) }
-        let glitch = try XCTUnwrap(s.process(est(440)))
-        XCTAssertEqual(glitch.nearestMidi, 57, "A3 should stay A3 through one octave glitch")
-        let back = try XCTUnwrap(s.process(est(220)))
-        XCTAssertEqual(back.nearestMidi, 57)
+        for _ in 0..<8 { _ = s.process(est(220)) }
+        for _ in 0..<5 {
+            XCTAssertEqual(try XCTUnwrap(s.process(est(440))).nearestMidi, 57, "A3 should stay A3 through an octave glitch")
+        }
+        XCTAssertEqual(try XCTUnwrap(s.process(est(220))).nearestMidi, 57)
+    }
+
+    func testFifthGlitchIsIgnored() throws {
+        let s = PitchSmoother()
+        for _ in 0..<8 { _ = s.process(est(220)) }
+        for _ in 0..<5 { XCTAssertEqual(try XCTUnwrap(s.process(est(330))).nearestMidi, 57) }
     }
 
     func testRealOctaveJumpIsFollowed() throws {
         let s = PitchSmoother()
-        for _ in 0..<5 { _ = s.process(est(220)) }
+        for _ in 0..<8 { _ = s.process(est(220)) }
         var out: SmoothedPitch?
-        for _ in 0..<5 { out = s.process(est(440)) }
+        for _ in 0..<9 { out = s.process(est(440)) }
         XCTAssertEqual(try XCTUnwrap(out).nearestMidi, 69)
     }
 
     func testNoteChangeFollowedQuickly() throws {
+        // A real step (major third) is followed within ~4 frames (~43 ms).
         let s = PitchSmoother()
-        for _ in 0..<5 { _ = s.process(est(261.63)) }
-        _ = s.process(est(329.63))
-        let out = try XCTUnwrap(s.process(est(329.63)))
-        XCTAssertEqual(out.nearestMidi, 64)
+        for _ in 0..<8 { _ = s.process(est(261.63)) }
+        var out: SmoothedPitch?
+        for _ in 0..<4 { out = s.process(est(329.63)) }
+        XCTAssertEqual(try XCTUnwrap(out).nearestMidi, 64)
     }
 
     func testShortDropoutBridgedLongSilenceEnds() {

@@ -189,6 +189,7 @@ struct DiscoveryFlowView: View {
                                                 lowest: min(lo, hi - 4), highest: max(hi, lo + 4))
         result = ProgressStore.saveVoice(profile, ctx)
         Haptics.success()
+        SoundFX.play(.complete)
         step = .result
     }
 }

@@ -175,6 +175,7 @@ struct PromotionView: View {
         }
         .onAppear {
             Haptics.success()
+            SoundFX.play(.rankup)
             withAnimation(.spring(response: 0.6, dampingFraction: 0.55)) { show = true }
         }
     }

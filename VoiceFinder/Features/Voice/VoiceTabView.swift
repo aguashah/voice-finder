@@ -9,6 +9,7 @@ struct VoiceTabView: View {
     private var results: [VoiceResult] { user?.results ?? [] }
     @State private var showDiscovery = false
     @State private var confirmReset = false
+    @AppStorage(SoundFX.enabledKey) private var soundsOn = true
 
     var body: some View {
         NavigationStack {
@@ -65,6 +66,16 @@ struct VoiceTabView: View {
                             ForEach(results) { r in historyRow(r) }
                         }
                     }
+
+                    SectionTitle(text: "Settings")
+                    Toggle(isOn: $soundsOn) {
+                        Label("Sound effects", systemImage: soundsOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                            .font(.vf(16, .bold)).foregroundStyle(.white)
+                    }
+                    .tint(.vfBlue)
+                    .padding(14)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.vfCard))
+                    .onChange(of: soundsOn) { _, on in if on { SoundFX.play(.correct) } }
 
                     SectionTitle(text: "About")
                     Text("Voice Finder estimates pitch from your microphone on-device. Nothing is recorded or uploaded. Voice types are an estimate from range and speaking pitch, not a diagnosis. Training trumps labels.")

@@ -99,6 +99,7 @@ struct LessonPlayerView: View {
             Spacer()
             Button("Start") {
                 Haptics.tap()
+                SoundFX.play(.start)
                 withAnimation(.easeInOut(duration: 0.25)) { started = true }
             }
             .buttonStyle(.chunky)

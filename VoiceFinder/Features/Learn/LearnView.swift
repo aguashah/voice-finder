@@ -132,7 +132,7 @@ struct LearnView: View {
                 LessonNode(lesson: lesson,
                            state: state(of: lesson),
                            best: records.first { $0.lessonID == lesson.id }?.bestScore,
-                           index: i) { playing = lesson }
+                           index: i) { SoundFX.play(.tap); playing = lesson }
                     .offset(x: zigzag(i))
                     .id(lesson.id)
             }

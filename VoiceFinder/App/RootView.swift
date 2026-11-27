@@ -31,6 +31,7 @@ struct RootView: View {
             _ = ProgressStore.profile(ctx)
             ProgressStore.adoptOrphans(ctx)
             ProgressStore.syncTheme(ctx)
+            SoundFX.preload()
         }
     }
 

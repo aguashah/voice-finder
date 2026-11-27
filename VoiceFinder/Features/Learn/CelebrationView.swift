@@ -52,12 +52,18 @@ struct CelebrationView: View {
             if outcome.promoted && !promotionDismissed {
                 PromotionView(from: outcome.rankBefore, to: outcome.rankAfter) {
                     withAnimation(.easeOut(duration: 0.3)) { promotionDismissed = true }
+                    SoundFX.play(outcome.passed ? .complete : .tryagain)
                 }
                 .transition(.opacity)
                 .zIndex(2)
             }
         }
         .onAppear {
+            // A promotion screen brings its own fanfare.
+            if !outcome.promoted {
+                SoundFX.play(outcome.passed ? .complete : .tryagain)
+                if outcome.streakAfter > outcome.streakBefore && outcome.streakAfter > 1 { SoundFX.play(.streak, after: 1.1) }
+            }
             withAnimation(.spring(response: 0.5, dampingFraction: 0.55)) { pop = true }
             withAnimation(.easeOut(duration: 0.9).delay(0.2)) { shownScore = outcome.average }
         }

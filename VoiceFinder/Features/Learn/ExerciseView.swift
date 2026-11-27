@@ -185,7 +185,9 @@ struct ExerciseView: View {
             let s = Scoring.score(frames: frames, steps: exercise.steps, kind: exercise.kind, tolerance: exercise.tolerance)
             score = s
             withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { phase = .result }
-            if s.overall >= 70 { Haptics.success() } else if s.overall >= 40 { Haptics.warning() } else { Haptics.error() }
+            if s.overall >= 70 { Haptics.success(); SoundFX.play(.correct) }
+            else if s.overall >= 40 { Haptics.warning(); SoundFX.play(.almost) }
+            else { Haptics.error(); SoundFX.play(.wrong) }
         }
     }
 }

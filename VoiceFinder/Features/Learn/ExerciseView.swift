@@ -61,9 +61,16 @@ struct ExerciseView: View {
                 Text(centsText(p)).font(.vf(14, .bold)).foregroundStyle(Color.vfTextDim).monospacedDigit()
             }
             .frame(width: 110, alignment: .leading)
-            CentsMeter(cents: centsFromTarget(p), onTarget: exercise.tolerance.full)
+            VStack(alignment: .leading, spacing: 20) {
+                CentsMeter(cents: centsFromTarget(p), onTarget: exercise.tolerance.full)
+                if exercise.kind == .dynamics {
+                    LevelMeter(db: phase == .singing ? engine.levelDB : -90, want: currentStyle)
+                } else if exercise.kind == .vibrato {
+                    Text(vibratoText).font(.vf(12, .heavy)).foregroundStyle(Color.vfTextDim).monospacedDigit()
+                }
+            }
         }
-        .frame(height: 70)
+        .frame(height: exercise.kind == .dynamics || exercise.kind == .vibrato ? 92 : 70)
     }
 
     @ViewBuilder private var controls: some View {
@@ -87,6 +94,21 @@ struct ExerciseView: View {
                 .buttonStyle(.chunky(.secondary))
                 .disabled(phase == .ready)
         }
+    }
+
+    private var currentStyle: StepStyle? {
+        guard let t = playhead, let i = Scoring.target(at: t, steps: exercise.steps)?.index else { return nil }
+        return exercise.steps[i].style
+    }
+
+    /// Live wobble readout from the last second of singing.
+    private var vibratoText: String {
+        guard phase == .singing else { return " " }
+        guard currentStyle == .vibrato else { return "Straight for now" }
+        let recent = frames.filter { $0.t > (frames.last?.t ?? 0) - 1.2 }
+        guard let v = VocalExpression.vibrato(recent) else { return "Let it wobble…" }
+        let ok = VocalExpression.vibratoScore(rate: v.rate, width: v.width) > 0.6
+        return String(format: "%@ %.1f wobbles/s · ±%.0f¢", ok ? "✓" : "~", v.rate, v.width)
     }
 
     private func centsFromTarget(_ p: SmoothedPitch?) -> Double? {
@@ -132,7 +154,8 @@ struct ExerciseView: View {
                 #if DEBUG
                 // -fakeVoice: a slightly wobbly singer that follows the target, for screenshots.
                 if DebugArgs.has("-fakeVoice"), let target = Scoring.target(at: max(0, t - 0.12), steps: exercise.steps) {
-                    midi = target.midi + 0.12 * sin(t * 9) + 0.05
+                    let wobble = exercise.steps[target.index].style == .vibrato ? 0.4 * sin(t * 2 * .pi * 5.5) : 0.12 * sin(t * 9)
+                    midi = target.midi + wobble + 0.05
                 }
                 #endif
                 if waiting {
@@ -148,7 +171,13 @@ struct ExerciseView: View {
                 }
                 if t > total + 0.15 { break }
                 playhead = t
-                frames.append(PitchFrame(t: t, midi: midi))
+                var db = engine.levelDB
+                #if DEBUG
+                if DebugArgs.has("-fakeVoice"), let target = Scoring.target(at: t, steps: exercise.steps) {
+                    db = exercise.steps[target.index].style == .loud ? -22 : (exercise.steps[target.index].style == .soft ? -36 : -28)
+                }
+                #endif
+                frames.append(PitchFrame(t: t, midi: midi, db: db))
                 try? await Task.sleep(for: .milliseconds(16))
                 guard id == runID else { return }
             }
@@ -194,6 +223,18 @@ struct ScoreBanner: View {
     private var detail: String {
         var parts = ["Accuracy \(score.accuracy)"]
         if let s = score.stability { parts.append("Stability \(s)") }
+        if let v = score.vibrato {
+            parts.append("Vibrato \(v)")
+            if let r = score.vibratoRate, let w = score.vibratoWidth {
+                parts.append(String(format: "%.1f/s ±%.0f¢", r, w))
+            } else {
+                parts.append("no wobble heard")
+            }
+        }
+        if let d = score.dynamics {
+            parts.append("Dynamics \(d)")
+            if let c = score.contrastDB { parts.append(String(format: "%+.0f dB loud vs soft", c)) }
+        }
         if score.octaveShift != 0 {
             parts.append(score.octaveShift < 0 ? "an octave lower, still counts" : "an octave higher, still counts")
         } else if let c = score.meanCents, abs(c) > 20 { parts.append(c > 0 ? "a bit sharp" : "a bit flat") }

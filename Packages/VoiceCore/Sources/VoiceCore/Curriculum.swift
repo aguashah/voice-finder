@@ -126,7 +126,21 @@ public enum Curriculum {
             L("u4l4", "Checkpoint", "Sing four phrases back accurately.",
               [.init(.melody, 1), .init(.melody, 3), .init(.melody, 4), .init(.arpeggio, 0)], checkpoint: true),
         ]),
-        LessonUnit(id: 8, title: "Expand Your Range", subtitle: "Gently stretch the edges of your voice.", lessons: [
+        LessonUnit(id: 8, title: "Loud & Soft", subtitle: "Control your volume without losing the pitch.", lessons: [
+            L("d1l1", "Soft and loud", "Same note, two volumes. Loud means open, not shouting.",
+              [.init(.dynamics, 0), .init(.dynamics, 1)]),
+            L("d1l2", "The swell", "Grow from soft to loud and back, smoothly.",
+              [.init(.dynamics, 2), .init(.dynamics, 0), .init(.dynamics, 2)]),
+            L("d1l3", "Echo", "Sing loud, then echo yourself softly.",
+              [.init(.dynamics, 3), .init(.dynamics, 1), .init(.dynamics, 3)]),
+            L("d1l4", "Steady at any volume", "Volume changes shouldn't pull the pitch. Keep it on the line.",
+              [.init(.dynamics, 2), .init(.holdNote, 2), .init(.dynamics, 1)]),
+            L("d1l5", "High swell", "Swells higher up. Let it bloom, don't push.",
+              [.init(.dynamics, 4), .init(.dynamics, 2), .init(.dynamics, 4)]),
+            L("d1l6", "Dynamics check", "Soft, loud and swells, all on pitch.",
+              [.init(.dynamics, 0), .init(.dynamics, 3), .init(.dynamics, 4), .init(.dynamics, 1)], checkpoint: true),
+        ]),
+        LessonUnit(id: 9, title: "Expand Your Range", subtitle: "Gently stretch the edges of your voice.", lessons: [
             L("u5l1", "The edges", "Visit your lowest and highest comfortable notes.",
               [.init(.rangeEdge, 0), .init(.rangeEdge, 1), .init(.holdNote, 2)]),
             L("u5l2", "Reach", "Glide past your comfort zone and come back.",
@@ -140,7 +154,7 @@ public enum Curriculum {
             L("u5l4", "Final checkpoint", "Everything together, from your edges to full phrases.",
               [.init(.rangeEdge, 2), .init(.melody, 4), .init(.fullScale, 2), .init(.rangeEdge, 3), .init(.arpeggio, 3)], checkpoint: true),
         ]),
-        LessonUnit(id: 9, title: "Melody Builder", subtitle: "Longer phrases to sing back from memory.", lessons: [
+        LessonUnit(id: 10, title: "Melody Builder", subtitle: "Longer phrases to sing back from memory.", lessons: [
             L("m1l1", "New tunes", "Two new phrases. Listen to the whole thing before you sing.",
               [.init(.melody, 5), .init(.melody, 6)]),
             L("m1l2", "Minor mood", "A darker, minor phrase. Feel the change in colour.",
@@ -154,7 +168,7 @@ public enum Curriculum {
             L("m1l6", "Melody check", "Four phrases from memory, scored strictly.",
               [.init(.melody, 6), .init(.melody, 8), .init(.melody, 9), .init(.melody, 7)], checkpoint: true),
         ]),
-        LessonUnit(id: 10, title: "Agility", subtitle: "Faster scales and chord runs. Light and quick.", lessons: [
+        LessonUnit(id: 11, title: "Agility", subtitle: "Faster scales and chord runs. Light and quick.", lessons: [
             L("a1l1", "Quick five", "Five notes up and down at speed. Small, light voice.",
               [.init(.fiveNoteScale, 4), .init(.fiveNoteScale, 5), .init(.fiveNoteScale, 4)]),
             L("a1l2", "Fast scale", "A quick run up the octave. Clean beats loud.",
@@ -168,7 +182,21 @@ public enum Curriculum {
             L("a1l6", "Agility check", "Fast scales and arpeggios, scored strictly.",
               [.init(.fullScale, 4), .init(.arpeggio, 5), .init(.fullScale, 5), .init(.fiveNoteScale, 4)], checkpoint: true),
         ]),
-        LessonUnit(id: 11, title: "Big Intervals", subtitle: "Wide jumps: sixths, sevenths and octaves.", lessons: [
+        LessonUnit(id: 12, title: "Vibrato", subtitle: "Let held notes wobble naturally: even speed, even width.", lessons: [
+            L("v1l1", "First wobble", "Start straight, then let the note wobble like a slow wave. Relax your throat.",
+              [.init(.vibrato, 0), .init(.vibrato, 0), .init(.holdNote, 0)]),
+            L("v1l2", "Keep it going", "Make the wobble last: even speed, even width.",
+              [.init(.vibrato, 1), .init(.vibrato, 0), .init(.vibrato, 1)]),
+            L("v1l3", "On and off", "Switch vibrato on and off at will. That's control.",
+              [.init(.vibrato, 2), .init(.vibrato, 1), .init(.vibrato, 2)]),
+            L("v1l4", "Low and high", "Vibrato low and high in your voice.",
+              [.init(.vibrato, 3), .init(.vibrato, 4), .init(.vibrato, 1)]),
+            L("v1l5", "Straight vs. wobble", "A long straight hold, then vibrato holds. Feel the difference.",
+              [.init(.holdNote, 5), .init(.vibrato, 2), .init(.vibrato, 4)]),
+            L("v1l6", "Vibrato check", "Even vibrato on every note, scored strictly.",
+              [.init(.vibrato, 1), .init(.vibrato, 2), .init(.vibrato, 3), .init(.vibrato, 4)], checkpoint: true),
+        ]),
+        LessonUnit(id: 13, title: "Big Intervals", subtitle: "Wide jumps: sixths, sevenths and octaves.", lessons: [
             L("b1l1", "Sixths", "Major and minor sixths. Hear the top note before you jump.",
               [.init(.interval, 5), .init(.interval, 7), .init(.interval, 5)]),
             L("b1l2", "Sevenths", "Sevenths sit just below the octave. Aim carefully.",
@@ -182,7 +210,7 @@ public enum Curriculum {
             L("b1l6", "Intervals check", "Sixths, sevenths and octaves, scored strictly.",
               [.init(.interval, 9), .init(.interval, 7), .init(.interval, 6), .init(.interval, 8)], checkpoint: true),
         ]),
-        LessonUnit(id: 12, title: "Stamina & Control", subtitle: "Long holds and full workouts.", lessons: [
+        LessonUnit(id: 14, title: "Stamina & Control", subtitle: "Long holds and full workouts.", lessons: [
             L("c1l1", "Long holds", "Hold notes for nearly ten seconds. Slow, steady breath.",
               [.init(.holdNote, 5), .init(.holdNote, 6)]),
             L("c1l2", "Hold and move", "Long holds with a scale in between.",

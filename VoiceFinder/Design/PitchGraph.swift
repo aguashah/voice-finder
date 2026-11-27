@@ -42,12 +42,32 @@ struct PitchGraph: View {
             let barH = min(max(rowH * 0.9, 10), 18)
             let activeIndex = playhead.flatMap { Scoring.target(at: $0, steps: steps)?.index }
             for (i, s) in steps.enumerated() {
-                var p = Path()
-                p.move(to: CGPoint(x: x(start) + barH / 2, y: y(s.midi)))
-                p.addLine(to: CGPoint(x: x(start + s.duration) - barH / 2, y: y(s.glideTo ?? s.midi)))
                 let active = i == activeIndex
+                let x0 = x(start) + barH / 2, x1 = x(start + s.duration) - barH / 2
+                var p = Path()
+                p.move(to: CGPoint(x: x0, y: y(s.midi)))
+                p.addLine(to: CGPoint(x: x1, y: y(s.glideTo ?? s.midi)))
+                // Soft = thin bar, loud = fat bar.
+                let w: CGFloat = s.style == .soft ? barH * 0.45 : (s.style == .loud ? barH * 1.45 : barH)
                 ctx.stroke(p, with: .color(Color.vfBlue.opacity(active ? 0.75 : 0.35)),
-                           style: StrokeStyle(lineWidth: barH, lineCap: .round))
+                           style: StrokeStyle(lineWidth: w, lineCap: .round))
+                if s.style == .vibrato {
+                    // A wavy guide on top of the bar.
+                    var wave = Path()
+                    let amp = min(rowH * 0.45, 7), yy = y(s.midi)
+                    var px = x0
+                    wave.move(to: CGPoint(x: px, y: yy))
+                    while px <= x1 {
+                        wave.addLine(to: CGPoint(x: px, y: yy + amp * sin((px - x0) / 7)))
+                        px += 2
+                    }
+                    ctx.stroke(wave, with: .color(.white.opacity(active ? 0.9 : 0.45)), lineWidth: 2)
+                }
+                if let st = s.style, st != .vibrato {
+                    ctx.draw(Text(st == .soft ? "soft" : "LOUD").font(.vf(st == .soft ? 10 : 12, .heavy))
+                                .foregroundColor(.white.opacity(active ? 0.95 : 0.5)),
+                             at: CGPoint(x: (x0 + x1) / 2, y: y(s.midi) - barH - 4))
+                }
                 start += s.duration
             }
 
@@ -110,5 +130,33 @@ struct CentsMeter: View {
             }
         }
         .frame(height: 26)
+    }
+}
+
+/// Live loudness bar for dynamics exercises: where you are between quiet and loud.
+struct LevelMeter: View {
+    let db: Float
+    let want: StepStyle?
+
+    var body: some View {
+        // Typical voice at arm's length: about -50 (very soft) to -15 dBFS (loud).
+        let f = CGFloat(min(1, max(0, (db + 50) / 35)))
+        VStack(alignment: .leading, spacing: 4) {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.vfCardRaised)
+                    Capsule().fill(LinearGradient(colors: [.vfBlueLight, .vfBlue, .vfGold], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: max(10, geo.size.width * f))
+                        .animation(.easeOut(duration: 0.08), value: f)
+                }
+            }
+            .frame(height: 12)
+            HStack {
+                Text("soft").foregroundStyle(want == .soft ? Color.white : Color.vfTextFaint)
+                Spacer()
+                Text("LOUD").foregroundStyle(want == .loud ? Color.white : Color.vfTextFaint)
+            }
+            .font(.vf(10, .heavy))
+        }
     }
 }

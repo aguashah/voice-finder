@@ -86,8 +86,8 @@ final class ExerciseTests: XCTestCase {
             XCTAssertTrue(u.lessons.allSatisfy { !$0.goal.isEmpty })
         }
         XCTAssertEqual(Curriculum.unit(of: "u1l5")?.id, 4)
-        XCTAssertEqual(Curriculum.units.count, 12)
-        XCTAssertEqual(Curriculum.allLessons.count, 72)
+        XCTAssertEqual(Curriculum.units.count, 14)
+        XCTAssertEqual(Curriculum.allLessons.count, 84)
     }
 
     func testNewVariantsAreDistinct() {
@@ -276,5 +276,64 @@ final class RankTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(l, last); last = l
         }
         XCTAssertEqual(Rank.forXP(-5).title, "Beginner I")
+        // Division thresholds match what Rank reports.
+        for t in Tier.allCases where t.hasDivisions {
+            for d in 1...3 {
+                XCTAssertEqual(Rank.forXP(t.divisionXP(d)).division, d, "\(t) \(d)")
+                XCTAssertEqual(Rank.forXP(t.divisionXP(d)).tier, t)
+            }
+        }
+    }
+}
+
+final class ExpressionTests: XCTestCase {
+    /// 60 frames/s like the app.
+    func frames(_ secs: Double, _ f: (Double) -> Double?, db: ((Double) -> Float)? = nil) -> [PitchFrame] {
+        stride(from: 0.0, to: secs, by: 1 / 60).map { PitchFrame(t: $0, midi: f($0), db: db?($0)) }
+    }
+
+    func testVibratoDetected() throws {
+        let v = try XCTUnwrap(VocalExpression.vibrato(frames(3) { 57 + 0.4 * sin(2 * .pi * 5.5 * $0) }))
+        XCTAssertEqual(v.rate, 5.5, accuracy: 0.6)
+        XCTAssertEqual(v.width, 40, accuracy: 10)
+        XCTAssertGreaterThan(VocalExpression.vibratoScore(rate: v.rate, width: v.width), 0.9)
+    }
+
+    func testStraightAndSlowWobbleAreNotVibrato() {
+        let straight = VocalExpression.vibrato(frames(3) { _ in 57.02 })
+        XCTAssertLessThan(straight.map { VocalExpression.vibratoScore(rate: $0.rate, width: $0.width) } ?? 0, 0.2)
+        let slow = VocalExpression.vibrato(frames(3) { 57 + 0.5 * sin(2 * .pi * 1.2 * $0) })
+        XCTAssertLessThan(slow.map { VocalExpression.vibratoScore(rate: $0.rate, width: $0.width) } ?? 0, 0.3)
+    }
+
+    func testVibratoExerciseScoring() {
+        let steps = [ExerciseStep(57, 1), ExerciseStep(57, 3, style: .vibrato)]
+        let good = Scoring.score(frames: frames(4) { $0 < 1 ? 57 : 57 + 0.4 * sin(2 * .pi * 5.5 * $0) },
+                                 steps: steps, kind: .vibrato)
+        let flat = Scoring.score(frames: frames(4) { _ in 57 }, steps: steps, kind: .vibrato)
+        XCTAssertGreaterThanOrEqual(good.overall, 85)
+        XCTAssertGreaterThanOrEqual(good.accuracy, 90, "the centre of the wobble is on pitch")
+        XCTAssertLessThan(flat.overall, 50)
+        XCTAssertEqual(flat.accuracy, 100)
+    }
+
+    func testDynamicsScoring() {
+        let steps = [ExerciseStep(57, 2, style: .soft), ExerciseStep(57, 2, style: .loud)]
+        let good = Scoring.score(frames: frames(4, { _ in 57 }, db: { $0 < 2 ? -38 : -24 }), steps: steps, kind: .dynamics)
+        XCTAssertEqual(good.contrastDB ?? 0, 14, accuracy: 0.5)
+        XCTAssertEqual(good.overall, 100)
+        let same = Scoring.score(frames: frames(4, { _ in 57 }, db: { _ in -30 }), steps: steps, kind: .dynamics)
+        XCTAssertEqual(same.dynamics, 0)
+        XCTAssertEqual(same.overall, 50)
+        // Loud and soft swapped = negative contrast = no dynamics credit.
+        let wrong = Scoring.score(frames: frames(4, { _ in 57 }, db: { $0 < 2 ? -24 : -38 }), steps: steps, kind: .dynamics)
+        XCTAssertEqual(wrong.dynamics, 0)
+    }
+
+    func testStyleSurvivesHoldFactor() {
+        let p = VoiceAnalysis.makeProfile(speakingHz: 110, comfortable: 52, lowest: 43, highest: 66)
+        let e = ExerciseFactory.make(.init(.dynamics, 2), profile: p)
+        XCTAssertEqual(e.steps.map(\.style), [.soft, .loud, .soft])
+        XCTAssertEqual(ExerciseFactory.make(.init(.vibrato, 0), profile: p).steps.last?.style, .vibrato)
     }
 }

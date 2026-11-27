@@ -2,6 +2,7 @@ import Foundation
 
 public enum ExerciseKind: String, Codable, CaseIterable, Sendable {
     case freeNote, matchNote, holdNote, slide, interval, fiveNoteScale, fullScale, arpeggio, melody, rangeEdge
+    case vibrato, dynamics
 
     public var displayName: String {
         switch self {
@@ -15,6 +16,8 @@ public enum ExerciseKind: String, Codable, CaseIterable, Sendable {
         case .arpeggio: "Arpeggios"
         case .melody: "Melodies"
         case .rangeEdge: "Range builder"
+        case .vibrato: "Vibrato"
+        case .dynamics: "Dynamics"
         }
     }
 
@@ -30,8 +33,18 @@ public enum ExerciseKind: String, Codable, CaseIterable, Sendable {
         case .arpeggio: "triangle"
         case .melody: "music.note"
         case .rangeEdge: "arrow.up.and.down.and.arrow.left.and.right"
+        case .vibrato: "water.waves"
+        case .dynamics: "speaker.wave.3.fill"
         }
     }
+}
+
+/// How a step should be sung beyond its pitch.
+public enum StepStyle: String, Codable, Sendable {
+    /// Let the note wobble evenly around the target.
+    case vibrato
+    /// Quiet / loud (judged relative to each other, not in absolute dB).
+    case soft, loud
 }
 
 /// One target in an exercise. `glideTo` makes the target slide linearly over `duration`.
@@ -39,9 +52,10 @@ public struct ExerciseStep: Codable, Equatable, Sendable {
     public var midi: Double
     public var duration: Double
     public var glideTo: Double?
+    public var style: StepStyle?
 
-    public init(_ midi: Double, _ duration: Double, glideTo: Double? = nil) {
-        self.midi = midi; self.duration = duration; self.glideTo = glideTo
+    public init(_ midi: Double, _ duration: Double, glideTo: Double? = nil, style: StepStyle? = nil) {
+        self.midi = midi; self.duration = duration; self.glideTo = glideTo; self.style = style
     }
 
     public func target(at local: Double) -> Double {
@@ -104,7 +118,7 @@ public enum ExerciseFactory {
     public static func make(_ ref: ExerciseRef, profile p: VoiceProfile, level: Level = .standard) -> Exercise {
         var e = build(ref, profile: p, level: level)
         e.level = level
-        e.steps = e.steps.map { ExerciseStep($0.midi, $0.duration * holdFactor, glideTo: $0.glideTo) }
+        e.steps = e.steps.map { ExerciseStep($0.midi, $0.duration * holdFactor, glideTo: $0.glideTo, style: $0.style) }
         return e
     }
 
@@ -225,6 +239,44 @@ public enum ExerciseFactory {
             return Exercise(id: id, kind: .melody, title: name,
                             instruction: "Listen to the whole phrase, then sing it back.",
                             steps: steps)
+        case .vibrato:
+            let f = [0.5, 0.5, 0.45, 0.3, 0.7][v % 5]
+            let n = pos(f)
+            let (title, instruction, steps): (String, String, [ExerciseStep]) = {
+                switch v % 5 {
+                case 0: return ("First wobble", "Start straight, then let the note wobble gently, like a slow wave.",
+                                [ExerciseStep(n, 2), ExerciseStep(n, 3, style: .vibrato)])
+                case 1: return ("Vibrato hold", "A short straight start, then keep an even wobble going.",
+                                [ExerciseStep(n, 1), ExerciseStep(n, 4, style: .vibrato)])
+                case 2: return ("On and off", "Switch between a straight note and vibrato.",
+                                [ExerciseStep(n, 1.5), ExerciseStep(n, 2, style: .vibrato),
+                                 ExerciseStep(n, 1.5), ExerciseStep(n, 2, style: .vibrato)])
+                case 3: return ("Low vibrato", "Vibrato lower in your voice. Keep it relaxed.",
+                                [ExerciseStep(n, 1), ExerciseStep(n, 4, style: .vibrato)])
+                default: return ("High vibrato", "Vibrato higher up. Light and free, not forced.",
+                                 [ExerciseStep(n, 1), ExerciseStep(n, 4, style: .vibrato)])
+                }
+            }()
+            return Exercise(id: id, kind: .vibrato, title: title, instruction: instruction, steps: steps)
+        case .dynamics:
+            let f = [0.5, 0.5, 0.45, 0.35, 0.65][v % 5]
+            let n = pos(f)
+            let (title, instruction, steps): (String, String, [ExerciseStep]) = {
+                switch v % 5 {
+                case 0: return ("Soft, then loud", "Sing the note quietly, then open up and sing it loud. Same pitch.",
+                                [ExerciseStep(n, 2.5, style: .soft), ExerciseStep(n, 2.5, style: .loud)])
+                case 1: return ("Loud, then soft", "Start strong, then bring it right down. Keep the pitch steady.",
+                                [ExerciseStep(n, 2.5, style: .loud), ExerciseStep(n, 2.5, style: .soft)])
+                case 2: return ("The swell", "Soft, loud, soft on one note. Grow and shrink smoothly.",
+                                [ExerciseStep(n, 2, style: .soft), ExerciseStep(n, 2, style: .loud), ExerciseStep(n, 2, style: .soft)])
+                case 3: return ("Loud and echo", "Sing each note loud, then echo it softly.",
+                                [ExerciseStep(n, 1.6, style: .loud), ExerciseStep(n, 1.6, style: .soft),
+                                 ExerciseStep(n + 2, 1.6, style: .loud), ExerciseStep(n + 2, 1.6, style: .soft)])
+                default: return ("High swell", "A soft-loud-soft swell higher in your voice. Loud doesn't mean pushed.",
+                                 [ExerciseStep(n, 2, style: .soft), ExerciseStep(n, 2, style: .loud), ExerciseStep(n, 2, style: .soft)])
+                }
+            }()
+            return Exercise(id: id, kind: .dynamics, title: title, instruction: instruction, steps: steps)
         case .rangeEdge:
             let low = Double(p.lowest), high = Double(p.highest)
             let lowEdge = max(low, tLo - 1), highEdge = min(high, tHi + 1)

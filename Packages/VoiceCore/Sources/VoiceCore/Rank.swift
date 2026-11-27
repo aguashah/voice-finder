@@ -21,6 +21,13 @@ public enum Tier: Int, CaseIterable, Comparable, Sendable {
     public var minXP: Int { [0, 100, 250, 500, 850, 1300, 1900, 2800][rawValue] }
 
     public var next: Tier? { Tier(rawValue: rawValue + 1) }
+
+    /// XP needed for division 1, 2 or 3 of this tier.
+    public func divisionXP(_ division: Int) -> Int {
+        guard let next else { return minXP }
+        let step = Double(next.minXP - minXP) / 3
+        return minXP + Int((step * Double(division - 1)).rounded(.up))
+    }
     public var hasDivisions: Bool { self != .vocalLegend }
 
     public static func < (a: Tier, b: Tier) -> Bool { a.rawValue < b.rawValue }

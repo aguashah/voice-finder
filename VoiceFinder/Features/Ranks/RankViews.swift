@@ -84,10 +84,16 @@ struct RankLadderView: View {
                 .frame(width: 80, height: 68)
                 .saturation(reached ? 1 : 0.15)
                 .opacity(reached ? 1 : 0.55)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 5) {
                 RankTitle(rank: Rank.forXP(t.minXP), size: 18, tierOnly: true)
                     .opacity(reached ? 1 : 0.6)
-                Text(t.minXP == 0 ? "Start here" : "From \(t.minXP) XP").font(.vf(13, .semibold)).foregroundStyle(Color.vfTextDim)
+                if t.hasDivisions {
+                    HStack(spacing: 5) {
+                        ForEach(1...3, id: \.self) { d in divisionChip(t, d) }
+                    }
+                } else {
+                    Text("From \(t.minXP) XP · the top").font(.vf(12, .semibold)).foregroundStyle(Color.vfTextDim)
+                }
             }
             Spacer()
             if t == current.tier {
@@ -101,6 +107,26 @@ struct RankLadderView: View {
         .padding(10)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
             .fill(t == current.tier ? theme.deep : Color.vfCard))
+    }
+}
+
+extension RankLadderView {
+    /// "II · 150" chip: filled once you've reached that division.
+    fileprivate func divisionChip(_ t: Tier, _ d: Int) -> some View {
+        let xp = t.divisionXP(d)
+        let reached = current.xp >= xp
+        let isCurrent = t == current.tier && d == current.division
+        let theme = TierTheme.for(t)
+        return VStack(spacing: 0) {
+            Text(["I", "II", "III"][d - 1]).font(.vf(11, .heavy))
+            Text("\(xp)").font(.vf(9, .bold)).opacity(0.8)
+        }
+        .foregroundStyle(reached ? Color.black : Color.vfTextDim)
+        .frame(width: 40, height: 30)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(reached ? theme.light : Color.vfCardRaised))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .strokeBorder(.white, lineWidth: isCurrent ? 2 : 0))
     }
 }
 

@@ -50,6 +50,9 @@ struct LessonPlayerView: View {
         .screenBackground()
         .onAppear {
             if exercises.isEmpty { exercises = lesson.exercises(for: profile) }
+            #if DEBUG
+            if DebugArgs.has("-skipIntro") { started = true }
+            #endif
             PitchEngine.shared.start()
         }
         .onDisappear {

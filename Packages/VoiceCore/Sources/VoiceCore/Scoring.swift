@@ -3,7 +3,9 @@ import Foundation
 public struct PitchFrame: Equatable, Sendable {
     public let t: Double
     public let midi: Double?
-    public init(t: Double, midi: Double?) { self.t = t; self.midi = midi }
+    /// Input level in dBFS, for dynamics exercises.
+    public let db: Float?
+    public init(t: Double, midi: Double?, db: Float? = nil) { self.t = t; self.midi = midi; self.db = db }
 }
 
 public struct ExerciseScore: Equatable, Sendable {
@@ -15,6 +17,58 @@ public struct ExerciseScore: Equatable, Sendable {
     public let voicedRatio: Double
     /// Most of the singing was an octave away from the reference (still counted).
     public var octaveShift: Int = 0
+    /// Vibrato quality 0–100 (vibrato exercises).
+    public var vibrato: Int?
+    /// Wobbles per second and width (± cents) measured in the vibrato parts.
+    public var vibratoRate: Double?
+    public var vibratoWidth: Double?
+    /// Loud minus soft, in dB (dynamics exercises).
+    public var contrastDB: Double?
+    public var dynamics: Int?
+}
+
+/// Vibrato and loudness analysis on recorded frames.
+public enum VocalExpression {
+    /// Natural vibrato is roughly 4–8 wobbles a second and ±15–100 cents wide.
+    public static let goodRate = 4.0...8.0
+    public static let goodWidth = 12.0...110.0
+
+    /// Rate (Hz) and width (± cents) of the wobble around the local average.
+    public static func vibrato(_ frames: [PitchFrame]) -> (rate: Double, width: Double)? {
+        let v = frames.compactMap { f in f.midi.map { (f.t, $0) } }
+        guard v.count >= 12, let t0 = v.first?.0, let t1 = v.last?.0, t1 - t0 > 0.6 else { return nil }
+        // Remove slow drift with a ~0.35 s moving average, leaving the wobble.
+        let half = 0.175
+        var resid: [Double] = []
+        for (t, m) in v {
+            let w = v.filter { abs($0.0 - t) <= half }.map(\.1)
+            resid.append((m - w.reduce(0, +) / Double(w.count)) * 100)
+        }
+        let rms = sqrt(resid.map { $0 * $0 }.reduce(0, +) / Double(resid.count))
+        let width = rms * 2.0.squareRoot()
+        // Count direction changes with a little hysteresis so jitter doesn't count.
+        let hyst = max(4, width * 0.3)
+        var sign = 0, crossings = 0
+        for r in resid {
+            if r > hyst, sign <= 0 { if sign != 0 { crossings += 1 }; sign = 1 }
+            else if r < -hyst, sign >= 0 { if sign != 0 { crossings += 1 }; sign = -1 }
+        }
+        return (Double(crossings) / 2 / (t1 - t0), width)
+    }
+
+    /// 0…1: how close a value is to a good range, falling off linearly to zero at the soft limits.
+    static func band(_ x: Double, good: ClosedRange<Double>, zeroBelow: Double, zeroAbove: Double) -> Double {
+        if good.contains(x) { return 1 }
+        if x < good.lowerBound { return max(0, (x - zeroBelow) / (good.lowerBound - zeroBelow)) }
+        return max(0, (zeroAbove - x) / (zeroAbove - good.upperBound))
+    }
+
+    public static func vibratoScore(rate: Double, width: Double) -> Double {
+        band(rate, good: goodRate, zeroBelow: 2, zeroAbove: 11) * band(width, good: goodWidth, zeroBelow: 4, zeroAbove: 200)
+    }
+
+    /// Full points for ≥ 10 dB between loud and soft, none below 3 dB.
+    public static func dynamicsScore(contrastDB c: Double) -> Double { min(1, max(0, (c - 3) / 7)) }
 }
 
 public enum Scoring {
@@ -48,7 +102,7 @@ public enum Scoring {
     public static func score(frames: [PitchFrame], steps: [ExerciseStep], kind: ExerciseKind,
                              tolerance tol: Tolerance = .standard) -> ExerciseScore {
         let start = onset(frames)
-        let shifted = frames.map { PitchFrame(t: $0.t - start, midi: $0.midi) }
+        let shifted = frames.map { PitchFrame(t: $0.t - start, midi: $0.midi, db: $0.db) }
 
         // "Any note": the target is whatever steady note you chose (your own median).
         var steps = steps
@@ -66,8 +120,13 @@ public enum Scoring {
             let settle = min(0.25, steps[i].duration * 0.3)
             let isGlide = steps[i].glideTo != nil
             if local < settle, !isGlide { continue }
-            guard let m = f.midi else { credits.append(0); continue }
+            guard var m = f.midi else { credits.append(0); continue }
             voiced += 1
+            // In vibrato parts the note is meant to wobble: judge the centre of the wobble, not each frame.
+            if steps[i].style == .vibrato {
+                let near = shifted.filter { abs($0.t - f.t) <= 0.18 }.compactMap(\.midi)
+                if !near.isEmpty { m = near.reduce(0, +) / Double(near.count) }
+            }
             var d = m - target
             var factor = 1.0
             // An octave (or two) away still counts: very common when echoing a tone.
@@ -105,6 +164,55 @@ public enum Scoring {
         var s = ExerciseScore(accuracy: accuracy, stability: stability, overall: overall,
                               meanCents: meanCents, voicedRatio: Double(voiced) / Double(credits.count))
         if voiced > 0, Double(octaveFrames) / Double(voiced) > 0.5 { s.octaveShift = octaveSign > 0 ? 1 : -1 }
+
+        // Frames grouped by step (after the settle time).
+        func framesIn(_ style: StepStyle) -> [PitchFrame] {
+            var start = 0.0, out: [PitchFrame] = []
+            for st in steps {
+                if st.style == style {
+                    let a = start + min(0.25, st.duration * 0.3), b = start + st.duration
+                    out += shifted.filter { $0.t >= a && $0.t < b }
+                }
+                start += st.duration
+            }
+            return out
+        }
+
+        if kind == .vibrato {
+            let vf = framesIn(.vibrato)
+            let voicedShare = vf.isEmpty ? 0 : Double(vf.filter { $0.midi != nil }.count) / Double(vf.count)
+            var q = 0.0
+            if let (rate, width) = VocalExpression.vibrato(vf) {
+                s.vibratoRate = rate; s.vibratoWidth = width
+                q = VocalExpression.vibratoScore(rate: rate, width: width) * min(1, voicedShare / 0.8)
+            }
+            s.vibrato = Int((q * 100).rounded())
+            s = ExerciseScore(accuracy: s.accuracy, stability: nil,
+                              overall: Int((Double(s.accuracy) * 0.4 + q * 60).rounded()),
+                              meanCents: s.meanCents, voicedRatio: s.voicedRatio, octaveShift: s.octaveShift,
+                              vibrato: s.vibrato, vibratoRate: s.vibratoRate, vibratoWidth: s.vibratoWidth)
+        }
+
+        if kind == .dynamics {
+            func median(_ x: [Float]) -> Double? {
+                guard !x.isEmpty else { return nil }
+                let s = x.sorted(); return Double(s[s.count / 2])
+            }
+            // Level of the voiced frames only, so silence doesn't count as "soft".
+            let soft = median(framesIn(.soft).filter { $0.midi != nil }.compactMap(\.db))
+            let loud = median(framesIn(.loud).filter { $0.midi != nil }.compactMap(\.db))
+            var q = 0.0
+            if let soft, let loud {
+                let c = loud - soft
+                s.contrastDB = c
+                q = VocalExpression.dynamicsScore(contrastDB: c)
+            }
+            s.dynamics = Int((q * 100).rounded())
+            s = ExerciseScore(accuracy: s.accuracy, stability: nil,
+                              overall: Int((Double(s.accuracy) * 0.5 + q * 50).rounded()),
+                              meanCents: s.meanCents, voicedRatio: s.voicedRatio, octaveShift: s.octaveShift,
+                              contrastDB: s.contrastDB, dynamics: s.dynamics)
+        }
         return s
     }
 

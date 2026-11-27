@@ -117,7 +117,7 @@ struct LearnView: View {
                     Text(unit.subtitle).font(.vf(14, .semibold)).foregroundStyle(.white.opacity(0.75))
                 }
                 Spacer()
-                Image(systemName: unitSymbol(unit.id)).font(.system(size: 34, weight: .heavy)).foregroundStyle(.white.opacity(0.9))
+                Image(systemName: unitSymbol(unit)).font(.system(size: 34, weight: .heavy)).foregroundStyle(.white.opacity(0.9))
             }
             .padding(18)
             .background(
@@ -147,10 +147,15 @@ struct LearnView: View {
 
     private func zigzag(_ i: Int) -> CGFloat { [0, 60, 0, -60][i % 4] }
 
-    private func unitSymbol(_ id: Int) -> String {
-        ["waveform", "ear.fill", "stairs", "music.note", "arrow.up.and.down", "chart.bar.fill",
-         "music.quarternote.3", "arrow.up.and.down.circle.fill", "music.note.list", "hare.fill",
-         "arrow.up.forward", "lungs.fill"][(id - 1) % 12]
+    private func unitSymbol(_ unit: LessonUnit) -> String {
+        let symbols: [String: String] = [
+            "Warm Up": "waveform", "Echo": "ear.fill", "Little Steps": "stairs", "First Notes": "music.note",
+            "Steps & Leaps": "arrow.up.and.down", "Scales & Arpeggios": "chart.bar.fill", "Melodies": "music.quarternote.3",
+            "Loud & Soft": "speaker.wave.3.fill", "Expand Your Range": "arrow.up.and.down.circle.fill",
+            "Melody Builder": "music.note.list", "Agility": "hare.fill", "Vibrato": "water.waves",
+            "Big Intervals": "arrow.up.forward", "Stamina & Control": "lungs.fill",
+        ]
+        return symbols[unit.title] ?? "music.note"
     }
 }
 

@@ -1,6 +1,6 @@
 # 🎤 Voice Finder — find your singing voice, then train it
 
-**▶ [See it in action](https://slicingreaper.github.io/voice-finder/)**: screenshots and a tour. Run it yourself with Xcode (below).
+**▶ [See it in action](https://aguashah.github.io/voice-finder/)**: screenshots and a tour. Run it yourself with Xcode (below).
 
 ![iOS 18+](https://img.shields.io/badge/iOS-18%2B-2F80FF?style=flat-square&logo=apple&logoColor=white&labelColor=000000) ![SwiftUI](https://img.shields.io/badge/SwiftUI-native-2F80FF?style=flat-square&logo=swift&logoColor=white&labelColor=000000) ![Vibecoded](https://img.shields.io/badge/vibecoded-with%20Claude-ff5ad9?style=flat-square&labelColor=000000)
 
@@ -56,7 +56,7 @@ Packages/VoiceCore/     pure logic + 58 unit tests
 ## Run it
 
 ```bash
-git clone git@github.com:SlicingReaper/voice-finder.git
+git clone git@github.com:aguashah/voice-finder.git
 cd voice-finder
 open VoiceFinder.xcodeproj
 ```
@@ -81,4 +81,4 @@ Pick an iPhone simulator and press ▶︎. The simulator uses your Mac's microph
 
 ---
 
-🤖 Vibecoded with [Claude](https://claude.ai): I designed, directed and tested it, the AI wrote most of the code. More projects in [`vibecoded`](https://github.com/SlicingReaper/vibecoded).
+🤖 Vibecoded with [Claude](https://claude.ai): I designed, directed and tested it, the AI wrote most of the code. More projects in [`vibecoded`](https://github.com/aguashah/vibecoded).
